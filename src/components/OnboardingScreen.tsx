@@ -6,7 +6,7 @@ import { Icon } from "~src/components/ui/icon"
 import { IconText } from "~src/components/ui/icon-text"
 import { DoneCheck } from "~src/components/ui/done-check"
 import { BrandMark } from "~src/components/ui/brand-mark"
-import { Input, PasswordField } from "~src/components/ui/input"
+import { Input, OtpInput, PasswordField } from "~src/components/ui/input"
 import { Label } from "~src/components/ui/label"
 import { waitText } from "~src/lib/waitText"
 import { Modal, ModalHeader } from "~src/components/ui/modal"
@@ -539,8 +539,7 @@ function CheckEmail({ reason, email, created = false, trySignIn, verifyCode, res
         <form className="flex flex-col gap-2" onSubmit={(e) => { e.preventDefault(); if (digits.length === 6) void submitCode(digits) }}>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="check-code">Code</Label>
-            <Input id="check-code" inputMode="numeric" autoComplete="one-time-code" placeholder="6 digits" maxLength={7}
-              value={code} onChange={e => typeCode(e.target.value)} aria-describedby="check-note" />
+            <OtpInput id="check-code" value={code} onValueChange={typeCode} aria-describedby="check-note" />
           </div>
           <Button variant="default" type="submit" fullWidth disabled={digits.length !== 6 || verifying}>
             {verifying ? "Verifying…" : "Verify"}
