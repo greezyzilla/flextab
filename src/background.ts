@@ -1,4 +1,4 @@
-import { completeOAuthLogin, registerOAuthMessages } from "~src/services/oauthLogin";
+import { completeOAuthBind, completeOAuthLogin, isBindCallback, registerOAuthMessages } from "~src/services/oauthLogin";
 import { automaticPushAllowed, PUSH_FAILED_KEY, PUSH_REQUEST_KEY, SETTINGS_KEY, storedAutoSync, withSyncWriteLock } from "~src/services/syncPolicy";
 import { loadTokens, getDeviceId, serveTokenRefresh, waitForTokenRefresh } from "~src/services/api";
 import { syncStructuredSnapshot } from "~src/services/structuredSync";
@@ -26,9 +26,6 @@ const API_BASE_URL = process.env.PLASMO_PUBLIC_API_URL || "http://localhost:3000
 const AUTH_SUCCESS_PATH = "/auth/success";
 const BILLING_SUCCESS_PATH = "/billing/success";
 const BILLING_CANCEL_PATH = "/billing/cancel";
-// Set after a provider-link (bind) OAuth round-trip so the open new-tab can
-// refresh its linked-accounts list + toast the result.
-const BIND_RESULT_KEY = "flextab_bind_result";
 // Set after a checkout round-trip (see billing.go's BillingSuccessPage /
 // BillingCancelPage) so the open Settings > Plan tab can toast the outcome
 // and re-fetch billing status. NOT a trust signal by itself — the query
@@ -82,21 +79,15 @@ chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
     const baseUrl = new URL(API_BASE_URL);
 
     if (url.origin === baseUrl.origin && url.pathname === AUTH_SUCCESS_PATH && url.hash) {
+      // Provider link: redeemed with this worker's verifier, and only then
+      // reported to the open Account page (flextab_bind_result).
+      if (isBindCallback(tab.url)) {
+        void completeOAuthBind(tabId, tab.url).catch(() => {});
+        return;
+      }
       const params = new URLSearchParams(url.hash.slice(1));
       if (params.has("code") || params.has("access_token") || params.has("refresh_token")) {
         void completeOAuthLogin(tabId, tab.url).catch(() => {});
-        return;
-      }
-
-      // Provider-link (bind) round-trip: no tokens, just a result. Signal the open
-      // new-tab (via storage.onChanged) to refresh its linked-accounts list, then
-      // close the tab.
-      const bound = params.get("bound");
-      const bindError = params.get("bind_error");
-      if (bound || bindError) {
-        void chrome.storage.local.set({
-          [BIND_RESULT_KEY]: { provider: bound || "google", error: bindError || null, at: Date.now() },
-        }).then(() => chrome.tabs.remove(tabId));
       }
       return;
     }

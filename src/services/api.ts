@@ -516,13 +516,6 @@ export async function apiUnbindIdentity(provider: string): Promise<void> {
   await apiFetch(`/api/me/identities/${provider}`, { method: "DELETE" });
 }
 
-/** Get the OAuth URL for LINKING a provider to the current account (open it in a
- *  tab; the callback links the identity and closes the tab). */
-export async function apiGetBindUrl(provider: string): Promise<string> {
-  const res = await apiFetch<{ url: string }>(`/api/auth/${provider}/bind`);
-  return res.url;
-}
-
 export interface PlanLimits {
   max_tabs_total: number;
   max_tree_bytes: number;

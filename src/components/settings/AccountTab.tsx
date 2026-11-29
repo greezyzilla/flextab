@@ -4,7 +4,7 @@ import { useState, useEffect, type FormEvent } from "react";
 import { useAuthStore } from "~src/store/useAuthStore";
 import {
   apiChangePassword, apiForgotPassword, apiGetSignInOptions, apiUpdateProfile, apiListIdentities, apiUnbindIdentity,
-  apiGetBindUrl, apiGetAuthProviders, ApiError, type LinkedIdentity,
+  apiGetAuthProviders, ApiError, type LinkedIdentity,
 } from "~src/services/api";
 import { Button } from "~src/components/ui/button";
 import { Input } from "~src/components/ui/input";
@@ -13,7 +13,7 @@ import { Label } from "~src/components/ui/label";
 import { SettingRow, SettingsList, SettingsListRow, SettingsNotice, SettingsPage, SettingsSection } from "./shared";
 import { DevicesList } from "./SyncTab";
 import { ProviderMark } from "~src/components/OnboardingScreen";
-import type { OAuthProvider } from "~src/services/oauthLogin";
+import { BIND_RESULT_KEY, OAUTH_BIND_START, type OAuthProvider } from "~src/services/oauthLogin";
 import { Icon } from "~src/components/ui/icon";
 import { DoneLine } from "~src/components/ui/done-check";
 import { Mail, AtSign, Laptop, LogIn, MonitorSmartphone, ShieldAlert, TextCursorInput } from "lucide-react";
@@ -134,12 +134,12 @@ export function SecurityTab() {
   // background writes a result flag — refresh the list + surface any error.
   useEffect(() => {
     const onChange = (changes: { [k: string]: chrome.storage.StorageChange }, area: string) => {
-      if (area !== 'local' || !changes['flextab_bind_result']?.newValue) return;
-      const v = changes['flextab_bind_result'].newValue as { error?: string | null };
+      if (area !== 'local' || !changes[BIND_RESULT_KEY]?.newValue) return;
+      const v = changes[BIND_RESULT_KEY].newValue as { error?: string | null };
       setIdError(v.error === 'taken' ? 'That account is already linked to a different FlexTab account.' : v.error ? 'Linking failed.' : '');
       setLinking(null);
       loadIdentities();
-      try { void chrome.storage.local.remove('flextab_bind_result'); } catch (_) { /* ok */ }
+      try { void chrome.storage.local.remove(BIND_RESULT_KEY); } catch (_) { /* ok */ }
     };
     try { chrome.storage?.onChanged?.addListener(onChange); } catch (_) { /* ok */ }
     return () => { try { chrome.storage?.onChanged?.removeListener(onChange); } catch (_) { /* ok */ } };
@@ -149,8 +149,10 @@ export function SecurityTab() {
     setLinking(provider);
     setIdError('');
     try {
-      chrome.tabs.create({ url: await apiGetBindUrl(provider) });
-      // Completion (or error) arrives via the bind-result storage listener.
+      // The worker starts the link with its own verifier and redeems the
+      // callback; completion (or error) arrives via the bind-result listener.
+      const started = await chrome.runtime.sendMessage({ type: OAUTH_BIND_START, provider }) as { ok?: boolean } | undefined;
+      if (!started?.ok) throw new Error("not started");
     } catch (_) {
       setLinking(null);
       setIdError("Couldn't start linking.");
