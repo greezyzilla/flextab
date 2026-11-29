@@ -18,6 +18,7 @@ import { Icon } from "~src/components/ui/icon";
 import { DoneLine } from "~src/components/ui/done-check";
 import { Mail, AtSign, Laptop, LogIn, MonitorSmartphone, ShieldAlert, TextCursorInput } from "lucide-react";
 import { TextLink } from "~src/components/ui/text-link";
+import { waitText } from "~src/lib/waitText";
 
 // --- Account Tab ---
 
@@ -220,7 +221,7 @@ export function SecurityTab() {
       setResetSent(user.email);
     } catch (err: unknown) {
       setPwError(err instanceof ApiError && err.code === 'email_throttled' && err.retryAfter
-        ? `A link was just sent. Ask again in ${err.retryAfter}s.`
+        ? `A link was just sent. Ask again in ${waitText(err.retryAfter)}.`
         : 'Could not send the link. Try again.');
     } finally {
       setPwLoading(false);

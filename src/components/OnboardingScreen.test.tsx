@@ -153,6 +153,12 @@ describe("sign-in screen", () => {
       await user.click(await screen.findByRole("button", { name: "Resend email" }))
       expect(await screen.findByText(/Ask again in 42s/)).toBeInTheDocument()
       expect(screen.getByRole("button", { name: /Resend email in \d+s/ })).toBeDisabled()
+      // A wait of hours (the per-day cap) reads in hours, on the note and the button.
+      vi.mocked(apiRegister).mockRejectedValueOnce(new ApiError(429, "slow down", "email_throttled", 7200))
+      act(() => { vi.advanceTimersByTime(43_000) })
+      await user.click(await screen.findByRole("button", { name: "Resend email" }))
+      expect(await screen.findByText(/Ask again in 2 h\./)).toBeInTheDocument()
+      expect(screen.getByRole("button", { name: "Resend email in 2 h" })).toBeDisabled()
     } finally {
       vi.useRealTimers()
     }

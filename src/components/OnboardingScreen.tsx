@@ -8,6 +8,7 @@ import { DoneCheck } from "~src/components/ui/done-check"
 import { BrandMark } from "~src/components/ui/brand-mark"
 import { Input, PasswordField } from "~src/components/ui/input"
 import { Label } from "~src/components/ui/label"
+import { waitText } from "~src/lib/waitText"
 import { Modal, ModalHeader } from "~src/components/ui/modal"
 import { ApiError, apiForgotPassword, apiGetSignInOptions, apiRegister, apiResendVerification } from "~src/services/api"
 import { requestApiAccess } from "~src/services/apiAccess"
@@ -428,7 +429,7 @@ function formProblem(err: unknown): string {
     if (err.status === 401) return "Wrong email or password."
     if (err.code === "weak_password") return "Use 8 to 72 characters."
     if (err.code === "invalid_email") return "Enter a valid email address."
-    if (err.code === "email_throttled" && err.retryAfter) return `Email just sent. Ask again in ${err.retryAfter}s.`
+    if (err.code === "email_throttled" && err.retryAfter) return `Email just sent. Ask again in ${waitText(err.retryAfter)}.`
     if (err.code === "email_unavailable") return "Email is off right now. Use Google or GitHub."
     if (err.status === 429) return "Too many tries. Wait a minute, then retry."
     if (err.status >= 500) return "FlexTab is busy. Try again in a moment."
@@ -545,7 +546,7 @@ function CheckEmail({ reason, email, created = false, trySignIn, verifyCode, res
             {verifying ? "Verifying…" : "Verify"}
           </Button>
           <Button variant="secondary" fullWidth disabled={left > 0 || sending} onClick={() => void resend()}>
-            {sending ? "Sending…" : left > 0 ? `Resend email in ${left}s` : "Resend email"}
+            {sending ? "Sending…" : left > 0 ? `Resend email in ${waitText(left)}` : "Resend email"}
           </Button>
           <p id="check-note" role="status" className="h-4 truncate text-center text-fg-muted text-xs leading-4">{note}</p>
         </form>
@@ -553,7 +554,7 @@ function CheckEmail({ reason, email, created = false, trySignIn, verifyCode, res
         <div className="flex flex-col gap-2">
           <Button variant="default" fullWidth onClick={onBack}>Back to sign in</Button>
           <Button variant="secondary" fullWidth disabled={left > 0 || sending} onClick={() => void resend()}>
-            {sending ? "Sending…" : left > 0 ? `Resend email in ${left}s` : "Resend email"}
+            {sending ? "Sending…" : left > 0 ? `Resend email in ${waitText(left)}` : "Resend email"}
           </Button>
           <p role="status" className="h-4 truncate text-center text-fg-muted text-xs leading-4">{note}</p>
         </div>
