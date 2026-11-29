@@ -27,6 +27,14 @@ describe("browserKind", () => {
     expect(chrome.tabs.create).not.toHaveBeenCalledWith({ url: "chrome://extensions/shortcuts" })
   })
 
+  it("swallows a refusal from Firefox's shortcut page", async () => {
+    const refused = vi.fn(async () => { throw new Error("not allowed") })
+    c.commands = { openShortcutSettings: refused }
+    expect(() => openShortcutSettings()).not.toThrow()
+    await Promise.resolve()
+    expect(refused).toHaveBeenCalledOnce()
+  })
+
   it("does nothing outside an extension, where opening a tab throws", () => {
     vi.mocked(chrome.tabs.create).mockImplementationOnce(() => { throw new Error("no extension context") })
     expect(() => openShortcutSettings()).not.toThrow()

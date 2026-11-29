@@ -222,4 +222,15 @@ describe("Sign-in & security: unlinking asks for the mailed code first", () => {
     expect(vi.mocked(apiUnbindIdentity).mock.calls.every(([p]) => p === "google")).toBe(true)
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "Confirm it's you" })).toBeNull())
   })
+
+  it("unlinks nothing when Confirm it's you is cancelled", async () => {
+    vi.mocked(apiListIdentities).mockResolvedValue({ identities: [{ provider: "google", email: "me@example.com" }, { provider: "github", email: "me@example.com" }], has_password: true } as never)
+    vi.mocked(apiUnbindIdentity).mockReset().mockRejectedValueOnce(new ApiError(403, "confirm", "confirm_required"))
+    render(<SecurityTab />)
+    fireEvent.click(await screen.findByRole("button", { name: "Unlink Google" }))
+    const dialog = await screen.findByRole("dialog", { name: "Confirm it's you" })
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }))
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Confirm it's you" })).toBeNull())
+    expect(apiUnbindIdentity).toHaveBeenCalledTimes(1)
+  })
 })

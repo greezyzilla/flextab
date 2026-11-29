@@ -61,4 +61,12 @@ describe("ConfirmItsYouDialog", () => {
     fireEvent.click(screen.getByRole("button", { name: "Send a new code" }))
     await waitFor(() => expect(sendCode).toHaveBeenCalledTimes(2))
   })
+
+  it("closes on Cancel without running the action", async () => {
+    const { dialog, onConfirmed, onOpenChange } = open()
+    await waitFor(() => expect(sendCode).toHaveBeenCalledOnce())
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }))
+    expect(onOpenChange).toHaveBeenCalledWith(false)
+    expect(onConfirmed).not.toHaveBeenCalled()
+  })
 })
