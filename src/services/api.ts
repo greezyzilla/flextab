@@ -267,26 +267,50 @@ export async function apiFetch<T = unknown>(
     throw new ApiError(401, "Unauthorized");
   }
 
-  if (!res.ok) {
-    const body = (await res.json().catch(() => ({}))) ?? {};
-    throw new ApiError(res.status, body.error || res.statusText, typeof body.code === "string" ? body.code : undefined);
-  }
+  if (!res.ok) throw await errorFrom(res);
 
   return res.json();
 }
 
+/**
+ * A failed request. The server words every message a person reads (TASK-155):
+ * `message` is its sentence when `fromServer`, shown as is; `code` is for
+ * behaviour only, never for wording; `action` is a follow-up the UI may offer.
+ */
 export class ApiError extends Error {
   constructor(
     public status: number,
     message: string,
-    /** The server's machine-readable reason (e.g. "email_unverified"), when it gives one. */
+    /** The server's machine-readable reason (e.g. "invalid_code"), when it gives one. */
     public code?: string,
     /** Seconds the server asks to wait before trying again (429). */
     public retryAfter?: number,
+    /** A follow-up the server offers: "finish_signup", "send_new_code", "open_plan", "sign_in", "update". */
+    public action?: string,
+    /** True when message is the server's own sentence, not a stand-in. */
+    public fromServer = false,
   ) {
     super(message);
     this.name = "ApiError";
   }
+}
+
+/** The ApiError a failed answer carries, with the server's own words when it gave any. */
+export async function errorFrom(res: Response): Promise<ApiError> {
+  const data: unknown = await res.json().catch(() => null);
+  const body = (data && typeof data === "object" ? data : {}) as Record<string, unknown>;
+  const text = typeof body.error === "string" ? body.error.trim() : "";
+  const retry = Number(body.retry_after ?? res.headers?.get?.("Retry-After"));
+  return new ApiError(res.status, text || res.statusText, typeof body.code === "string" ? body.code : undefined,
+    Number.isFinite(retry) && retry > 0 ? retry : undefined, typeof body.action === "string" ? body.action : undefined, text !== "");
+}
+
+/** The sentence to show for a failed request: the server's own when it gave
+ *  one, "can't reach" when no answer came, else the caller's fallback. */
+export function problemText(err: unknown, fallback: string): string {
+  if (err instanceof ApiError && err.fromServer) return err.message;
+  if (err instanceof TypeError) return "Can't reach FlexTab. Check your connection.";
+  return fallback;
 }
 
 /** Refresh failed without proving the saved session invalid. */
@@ -327,12 +351,8 @@ async function publicAuthPost<T>(path: string, body: unknown): Promise<T> {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
-  const data = (await res.json().catch(() => ({}))) ?? {};
-  if (!res.ok) {
-    const retry = Number(data.retry_after ?? res.headers.get("Retry-After"));
-    throw new ApiError(res.status, data.error || res.statusText, data.code, Number.isFinite(retry) && retry > 0 ? retry : undefined);
-  }
-  return data as T;
+  if (!res.ok) throw await errorFrom(res);
+  return (await res.json().catch(() => ({}))) as T;
 }
 
 /** Email sign-up: the account waits for the link sent to the address. */
@@ -466,10 +486,7 @@ export async function apiLogin(email: string, password: string): Promise<TokenDa
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ email, password }),
   });
-  if (!res.ok) {
-    const body = (await res.json().catch(() => ({}))) ?? {};
-    throw new ApiError(res.status, body.error || res.statusText, body.code);
-  }
+  if (!res.ok) throw await errorFrom(res);
   return res.json();
 }
 

@@ -1,5 +1,5 @@
 import { withSyncWriteLock } from "./syncPolicy";
-import { ApiError, apiFetch } from "./api";
+import { ApiError, apiFetch, problemText } from "./api";
 import { http } from "~src/utils/http";
 
 const API_BASE_URL = process.env.PLASMO_PUBLIC_API_URL || "http://localhost:3000";
@@ -186,12 +186,15 @@ export async function completeOAuthBind(tabId: number, callbackURL: string): Pro
     // Consumed before the redeem: a lost answer means linking again, never a replay.
     await chrome.storage.session.remove(OAUTH_BIND_PENDING_KEY);
     let error: string | null = null;
+    let message: string | undefined;
     try {
       await apiFetch("/api/auth/oauth/bind", { method: "POST", body: JSON.stringify({ code, state: nonce, code_verifier: pending.verifier }) });
     } catch (err) {
-      error = err instanceof ApiError && err.status === 409 ? "taken" : "failed";
+      // The server words the problem (TASK-155); the code stays for behaviour.
+      error = err instanceof ApiError ? (err.code ?? "failed") : "failed";
+      message = problemText(err, "Linking failed.");
     }
-    await chrome.storage.local.set({ [BIND_RESULT_KEY]: { provider: pending.provider, error, at: Date.now() } });
+    await chrome.storage.local.set({ [BIND_RESULT_KEY]: { provider: pending.provider, error, message, at: Date.now() } });
     void chrome.tabs.remove(tabId).catch(() => {});
     return error === null;
   });

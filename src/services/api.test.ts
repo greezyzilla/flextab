@@ -5,6 +5,7 @@ import {
   waitForTokenRefresh, getOAuthUrl, apiGetAuthProviders, apiGetSignInOptions, apiRegister, apiResendVerification, apiVerifySignupCode,
   apiForgotPassword, apiUpdateProfile, apiListIdentities, apiUnbindIdentity, apiGetPlan, apiSendConfirmCode, apiConfirmItsYou,
   apiGetCheckoutUrl, apiGetTransactions, apiGetSettings, apiPutSettings, apiLogout,
+  errorFrom, problemText,
 } from './api';
 import { onServerReachable, isServerAnswer, noteServerResponse } from './serverReachable';
 
@@ -573,5 +574,36 @@ describe('a version the server no longer takes', () => {
     (global.fetch as any).mockResolvedValueOnce(res({ ok: true }));
     await apiFetch('/x');
     expect((global.fetch as any).mock.calls[0][1].headers).toMatchObject({ 'X-Client-Version': expect.any(String), 'X-Client-Channel': 'dev' });
+  });
+});
+
+describe('server-worded errors (TASK-155)', () => {
+  const answer = (status: number, body: unknown, headers: Record<string, string> = {}) => ({
+    status, statusText: 'Status Text',
+    headers: { get: (k: string) => headers[k] ?? null },
+    json: async () => { if (body instanceof Error) throw body; return body; },
+  }) as unknown as Response;
+
+  it('keeps the server sentence, code, wait and follow-up', async () => {
+    const err = await errorFrom(answer(401, { error: ' Wrong email or password. ', code: 'invalid_credentials', action: 'finish_signup', retry_after: 9 }));
+    expect(err).toMatchObject({ status: 401, message: 'Wrong email or password.', code: 'invalid_credentials', action: 'finish_signup', retryAfter: 9, fromServer: true });
+    expect(problemText(err, 'fallback')).toBe('Wrong email or password.');
+  });
+
+  it('falls back when the answer has no sentence of its own', async () => {
+    for (const body of [new SyntaxError('html'), null, ['x'], { error: '   ', code: 7, action: 1 }]) {
+      const err = await errorFrom(answer(502, body, { 'Retry-After': '12' }));
+      expect(err).toMatchObject({ status: 502, message: 'Status Text', fromServer: false, retryAfter: 12 });
+      expect(err.code).toBeUndefined();
+      expect(err.action).toBeUndefined();
+      expect(problemText(err, 'Try again.')).toBe('Try again.');
+    }
+    const noWait = await errorFrom(answer(400, {}, { 'Retry-After': 'soon' }));
+    expect(noWait.retryAfter).toBeUndefined();
+  });
+
+  it('says the server could not be reached when no answer came', () => {
+    expect(problemText(new TypeError('Failed to fetch'), 'x')).toBe("Can't reach FlexTab. Check your connection.");
+    expect(problemText(new Error('local'), 'fallback')).toBe('fallback');
   });
 });

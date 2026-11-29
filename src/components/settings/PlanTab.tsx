@@ -2,7 +2,7 @@ import { CalendarClock, ChartNoAxesColumn, CreditCard } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import { useAuthStore } from "~src/store/useAuthStore";
 import {
-  apiGetPlan, apiGetCheckoutUrl, apiGetBillingStatus, ApiError,
+  apiGetPlan, apiGetCheckoutUrl, apiGetBillingStatus, problemText,
   type PlanStatus, type PlanLimits, type BillingStatus,
 } from "~src/services/api";
 import { Button } from "~src/components/ui/button";
@@ -42,15 +42,7 @@ export function PlanTab() {
       await markCheckoutStarted();
       window.open(url, '_blank', 'noopener');
     } catch (err) {
-      if (err instanceof ApiError && err.status === 503) {
-        setUpgradeError('Upgrades are currently unavailable. Please try again later.');
-      } else if (err instanceof ApiError && err.status === 409) {
-        setUpgradeError('This account already has an active subscription.');
-      } else if (err instanceof ApiError && err.status === 400) {
-        setUpgradeError('That plan isn’t available for purchase yet.');
-      } else {
-        setUpgradeError('Couldn’t start the upgrade. Try again in a moment.');
-      }
+      setUpgradeError(problemText(err, 'Couldn’t start the upgrade. Try again in a moment.'));
     } finally {
       setUpgradingPlan(null);
     }

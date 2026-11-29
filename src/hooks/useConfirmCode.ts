@@ -1,20 +1,19 @@
 import { useCallback, useEffect, useState } from "react"
-import { ApiError, apiConfirmItsYou, apiSendConfirmCode } from "~src/services/api"
+import { ApiError, apiConfirmItsYou, apiSendConfirmCode, problemText } from "~src/services/api"
 
 /** What went wrong, short enough for a dialog's one status line, and whether a new code helps. */
 export interface ConfirmProblem { text: string; resend: boolean }
 
+// The server words every problem; the link to a new code shows where it offers
+// one (action send_new_code), or after a send that failed for another reason
+// than the per-address wait.
 function sendProblem(err: unknown): ConfirmProblem {
-  if (err instanceof ApiError && err.code === "email_throttled") return { text: "A code was just sent. Check your email.", resend: false }
-  return { text: "Couldn't send the code.", resend: true }
+  const throttled = err instanceof ApiError && err.code === "email_throttled"
+  return { text: problemText(err, "Couldn't send the code."), resend: !throttled }
 }
 
 function confirmProblem(err: unknown): ConfirmProblem {
-  if (err instanceof ApiError) {
-    if (err.code === "invalid_code") return { text: "Incorrect code.", resend: true }
-    if (err.code === "code_attempts") return { text: "Too many attempts.", resend: true }
-  }
-  return { text: "FlexTab is busy. Try again in a moment.", resend: false }
+  return { text: problemText(err, "FlexTab is busy. Try again in a moment."), resend: err instanceof ApiError && err.action === "send_new_code" }
 }
 
 /**

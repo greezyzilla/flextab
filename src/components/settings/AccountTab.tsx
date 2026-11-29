@@ -4,7 +4,7 @@ import { useState, useEffect, type FormEvent } from "react";
 import { useAuthStore } from "~src/store/useAuthStore";
 import {
   apiChangePassword, apiForgotPassword, apiGetSignInOptions, apiUpdateProfile, apiListIdentities, apiUnbindIdentity,
-  apiGetAuthProviders, ApiError, type LinkedIdentity,
+  apiGetAuthProviders, ApiError, problemText, type LinkedIdentity,
 } from "~src/services/api";
 import { Button } from "~src/components/ui/button";
 import { Input } from "~src/components/ui/input";
@@ -19,7 +19,6 @@ import { DoneLine } from "~src/components/ui/done-check";
 import { Mail, AtSign, Laptop, LogIn, MonitorSmartphone, ShieldAlert, TextCursorInput } from "lucide-react";
 import { TextLink } from "~src/components/ui/text-link";
 import { ConfirmItsYouDialog } from "~src/components/ConfirmItsYouDialog";
-import { waitText } from "~src/lib/waitText";
 
 // --- Account Tab ---
 
@@ -138,8 +137,8 @@ export function SecurityTab() {
   useEffect(() => {
     const onChange = (changes: { [k: string]: chrome.storage.StorageChange }, area: string) => {
       if (area !== 'local' || !changes[BIND_RESULT_KEY]?.newValue) return;
-      const v = changes[BIND_RESULT_KEY].newValue as { error?: string | null };
-      setIdError(v.error === 'taken' ? 'That account is already linked to a different FlexTab account.' : v.error ? 'Linking failed.' : '');
+      const v = changes[BIND_RESULT_KEY].newValue as { error?: string | null; message?: string };
+      setIdError(v.error ? (v.message || 'Linking failed.') : '');
       setLinking(null);
       loadIdentities();
       try { void chrome.storage.local.remove(BIND_RESULT_KEY); } catch (_) { /* ok */ }
@@ -171,9 +170,7 @@ export function SecurityTab() {
     } catch (err) {
       // Removing a way in needs a code from the email first; it retries once confirmed.
       if (err instanceof ApiError && err.code === 'confirm_required') { setConfirmUnlink(provider); return; }
-      setIdError(err instanceof ApiError && err.status === 409
-        ? "Can't unlink your only sign-in method. Set a password or link another provider first."
-        : "Couldn't unlink that provider.");
+      setIdError(problemText(err, "Couldn't unlink that provider."));
     } finally {
       setUnlinking(null);
     }
@@ -224,9 +221,7 @@ export function SecurityTab() {
       await apiForgotPassword(user.email);
       setResetSent(user.email);
     } catch (err: unknown) {
-      setPwError(err instanceof ApiError && err.code === 'email_throttled' && err.retryAfter
-        ? `A link was just sent. Ask again in ${waitText(err.retryAfter)}.`
-        : 'Could not send the link. Try again.');
+      setPwError(problemText(err, 'Could not send the link. Try again.'));
     } finally {
       setPwLoading(false);
     }
@@ -247,7 +242,7 @@ export function SecurityTab() {
       setPwOpen(false);
       loadIdentities();
     } catch (err: unknown) {
-      setPwError(err instanceof Error ? err.message : 'Failed to update password');
+      setPwError(problemText(err, 'Could not update the password. Try again.'));
     } finally {
       setPwLoading(false);
     }

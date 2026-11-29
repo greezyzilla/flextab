@@ -10,7 +10,7 @@ import { Input, OtpInput, PasswordField } from "~src/components/ui/input"
 import { Label } from "~src/components/ui/label"
 import { waitText } from "~src/lib/waitText"
 import { Modal, ModalHeader } from "~src/components/ui/modal"
-import { ApiError, apiForgotPassword, apiGetSignInOptions, apiRegister, apiResendVerification } from "~src/services/api"
+import { ApiError, apiForgotPassword, apiGetSignInOptions, apiRegister, apiResendVerification, problemText } from "~src/services/api"
 import { requestApiAccess } from "~src/services/apiAccess"
 
 // Signing in sends the email to the server, which needs the browser's OK first.
@@ -135,7 +135,8 @@ export function OnboardingScreen({ onBack }: {
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   // A refused email sign-in may be a sign-up that was never finished: the
-  // server answers both the same, so the form offers to send the code again.
+  // server answers both the same and offers (action finish_signup) to send the
+  // code again.
   const [offerFinish, setOfferFinish] = useState(false)
   const [loading, setLoading] = useState(false)
   const [sessionExpired, setSessionExpired] = useState(false)
@@ -204,7 +205,7 @@ export function OnboardingScreen({ onBack }: {
       }
     } catch (err: unknown) {
       setError(formProblem(err))
-      setOfferFinish(mode === "signin" && err instanceof ApiError && err.status === 401)
+      setOfferFinish(mode === "signin" && err instanceof ApiError && err.action === "finish_signup")
     } finally {
       setLoading(false)
     }
@@ -347,7 +348,7 @@ export function OnboardingScreen({ onBack }: {
                     underline below the 16px line still shows. */}
                 <p id="signin-error" role="alert" className="h-4 overflow-x-clip text-ellipsis whitespace-nowrap text-danger text-xs leading-4">
                   {error}
-                  {offerFinish && emailSignup && <>{" "}<TextLink tone="danger" onClick={() => void finishSignup()}>Finish signing up</TextLink></>}
+                  {offerFinish && <>{" "}<TextLink tone="danger" onClick={() => void finishSignup()}>Finish signing up</TextLink></>}
                 </p>
               </form>
             </Frame>
@@ -446,18 +447,11 @@ function useCooldown(initial: number) {
   return { left: Math.max(0, Math.ceil((until - now) / 1000)), start: (s: number) => { setUntil(Date.now() + s * 1000); setNow(Date.now()) } }
 }
 
-/** What went wrong, short enough for the form's one-line slot. */
+/** What went wrong, for the form's one-line slot: the server words its own
+ *  answers; a failure in the extension itself (sign-in could not start) says
+ *  its own message. */
 function formProblem(err: unknown): string {
-  if (err instanceof ApiError) {
-    if (err.status === 401) return "Wrong email or password."
-    if (err.code === "weak_password") return "Use 8 to 72 characters."
-    if (err.code === "invalid_email") return "Enter a valid email address."
-    if (err.code === "email_throttled" && err.retryAfter) return `Email just sent. Ask again in ${waitText(err.retryAfter)}.`
-    if (err.code === "email_unavailable") return "Email is off right now. Use Google or GitHub."
-    if (err.status === 429) return "Too many tries. Wait a minute, then retry."
-    if (err.status >= 500) return "FlexTab is busy. Try again in a moment."
-  }
-  if (err instanceof TypeError) return "Can't reach FlexTab. Check your connection."
+  if (err instanceof ApiError || err instanceof TypeError) return problemText(err, "FlexTab is busy. Try again in a moment.")
   return err instanceof Error && err.message ? err.message : "Something went wrong. Try again."
 }
 
@@ -468,12 +462,7 @@ function sendProblem(err: unknown, cooldown: (s: number) => void): string {
 
 /** The short note for a code the server refused (the status line is one line). */
 function codeProblem(err: unknown): string {
-  if (err instanceof ApiError) {
-    if (err.code === "invalid_code") return "Incorrect code. Check the email or resend it."
-    if (err.code === "code_attempts") return "Too many attempts. Use the link in the email."
-    return err.message
-  }
-  return "Couldn't verify. Try again."
+  return problemText(err, "Couldn't verify. Try again.")
 }
 
 /** An email is on its way: say where, take its code (sign-up), and offer a resend. */

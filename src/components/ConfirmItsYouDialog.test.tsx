@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { ConfirmItsYouDialog } from "./ConfirmItsYouDialog"
 import { useAuthStore } from "~src/store/useAuthStore"
 import { ApiError } from "~src/services/api"
+import { serverError } from "~src/test/serverError"
 
 const { sendCode, confirmCode } = vi.hoisted(() => ({ sendCode: vi.fn(), confirmCode: vi.fn() }))
 vi.mock("~src/services/api", async (orig) => ({ ...(await orig<object>()), apiSendConfirmCode: sendCode, apiConfirmItsYou: confirmCode }))
@@ -35,8 +36,10 @@ describe("ConfirmItsYouDialog", () => {
   })
 
   it.each([
-    [new ApiError(400, "x", "code_attempts"), "Too many attempts.", true],
-    [new ApiError(503, "x", "confirm_unavailable"), "FlexTab is busy. Try again in a moment.", false],
+    // The server words the problem; its action decides the link.
+    [serverError(400, "Too many attempts.", "code_attempts", { action: "send_new_code" }), "Too many attempts.", true],
+    [serverError(503, "FlexTab is busy. Try again in a moment.", "confirm_unavailable"), "FlexTab is busy. Try again in a moment.", false],
+    [new ApiError(502, "Bad Gateway"), "FlexTab is busy. Try again in a moment.", false],
   ])("does not run the action when the code is refused (%s)", async (err, text, resend) => {
     confirmCode.mockRejectedValueOnce(err)
     const { field, onConfirmed } = open()
@@ -48,9 +51,9 @@ describe("ConfirmItsYouDialog", () => {
   })
 
   it("says a code was just sent when the address is throttled, and offers a resend when sending failed", async () => {
-    sendCode.mockRejectedValueOnce(new ApiError(429, "slow", "email_throttled", 40))
+    sendCode.mockRejectedValueOnce(serverError(429, "Email just sent. Ask again in 40s.", "email_throttled", { retryAfter: 40 }))
     open()
-    expect(await screen.findByText("A code was just sent. Check your email.")).toBeInTheDocument()
+    expect(await screen.findByText("Email just sent. Ask again in 40s.")).toBeInTheDocument()
     expect(screen.queryByRole("button", { name: "Send a new code" })).toBeNull()
   })
 

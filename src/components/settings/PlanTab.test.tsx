@@ -4,6 +4,7 @@ import { PlanTab } from "./PlanTab";
 import { useAuthStore } from "~src/store/useAuthStore";
 import { apiGetPlan, apiGetBillingStatus, apiGetCheckoutUrl, ApiError } from "~src/services/api";
 import { toast } from "sonner";
+import { serverError } from "~src/test/serverError"
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 // Short poll steps so the confirm schedule runs out within a test (the real one is ~34 s).
@@ -60,15 +61,15 @@ describe("no payment gateway on the server", () => {
 });
 
 describe("checkout availability feedback", () => {
-  it.each(["billing temporarily unavailable", "billing not configured"])(
-    "shows unavailability for %s without claiming beta policy or opening checkout", async message => {
+  it.each(["Upgrades aren't available right now. Try again later.", "FlexTab is busy. Try again in a moment."])(
+    "shows the server's \"%s\" without claiming beta policy or opening checkout", async message => {
       const open = vi.spyOn(window, "open").mockImplementation(() => null);
       try {
-        vi.mocked(apiGetCheckoutUrl).mockRejectedValueOnce(new ApiError(503, message));
+        vi.mocked(apiGetCheckoutUrl).mockRejectedValueOnce(serverError(503, message, "billing_unavailable"));
         render(<PlanTab />);
         await screen.findByRole("button", { name: "Current plan" });
         fireEvent.click(screen.getByRole("button", { name: "Upgrade to Plus" }));
-        expect(await screen.findByText("Upgrades are currently unavailable. Please try again later.")).toBeInTheDocument();
+        expect(await screen.findByText(message)).toBeInTheDocument();
         expect(screen.queryByText(/aren’t available yet during the beta/)).not.toBeInTheDocument();
         expect(open).not.toHaveBeenCalled();
         expect(screen.getByRole("button", { name: "Upgrade to Plus" })).toBeEnabled();
@@ -77,7 +78,7 @@ describe("checkout availability feedback", () => {
         fireEvent.click(screen.getByRole("button", { name: "Upgrade to Plus" }));
         await waitFor(() => expect(open).toHaveBeenCalledExactlyOnceWith("https://checkout.example.test/session", "_blank", "noopener"));
         expect(apiGetCheckoutUrl).toHaveBeenCalledTimes(2);
-        expect(screen.queryByText("Upgrades are currently unavailable. Please try again later.")).not.toBeInTheDocument();
+        expect(screen.queryByText(message)).not.toBeInTheDocument();
       } finally { open.mockRestore(); }
     },
   );

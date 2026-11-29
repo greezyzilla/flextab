@@ -268,9 +268,10 @@ it("forgets the attempt when its tab is closed, and survives storage failing whi
 // --- Linking a provider (TASK-143): the same verifier protocol as sign-in ---
 
 /** The API answers the bind start with a consent URL, the redeem with the outcome. */
-function bindServer(redeem: { status: number; body?: unknown } = { status: 200, body: { provider: "google" } }) {
+function bindServer(redeem: { status: number; body?: unknown; unreachable?: boolean } = { status: 200, body: { provider: "google" } }) {
   vi.mocked(fetch).mockImplementation(async (input: any) => {
     const path = new URL(String(input)).pathname;
+    if (path === "/api/auth/oauth/bind" && redeem.unreachable) throw new TypeError("Failed to fetch");
     if (path === "/api/auth/oauth/bind") return { ok: redeem.status < 400, status: redeem.status, json: async () => redeem.body ?? {} } as any;
     if (path.endsWith("/bind")) return { ok: true, status: 200, json: async () => ({ url: "https://accounts.example/consent" }) } as any;
     return { ok: false, status: 404, json: async () => ({}) } as any;
@@ -316,15 +317,19 @@ it("links only on its own tab and nonce, redeems once, and reports the outcome a
   expect(tabs.has(pending.tabId)).toBe(false);
 });
 
-it("reports an identity linked elsewhere as taken and any other refusal as failed", async () => {
-  bindServer({ status: 409, body: { code: "identity_taken" } });
+it("reports a refused link with the server's own words and code, and a stand-in when it gave none", async () => {
+  bindServer({ status: 409, body: { code: "identity_taken", error: "That account is already linked to a different FlexTab account." } });
   let link = await linkAttempt();
   expect(await oauth.completeOAuthBind(link.pending.tabId, link.callback)).toBe(false);
-  expect(local[oauth.BIND_RESULT_KEY]).toMatchObject({ error: "taken" });
+  expect(local[oauth.BIND_RESULT_KEY]).toMatchObject({ error: "identity_taken", message: "That account is already linked to a different FlexTab account." });
   bindServer({ status: 400 });
   link = await linkAttempt();
   expect(await oauth.completeOAuthBind(link.pending.tabId, link.callback)).toBe(false);
-  expect(local[oauth.BIND_RESULT_KEY]).toMatchObject({ error: "failed" });
+  expect(local[oauth.BIND_RESULT_KEY]).toMatchObject({ error: "failed", message: "Linking failed." });
+  bindServer({ status: 0, unreachable: true });
+  link = await linkAttempt();
+  expect(await oauth.completeOAuthBind(link.pending.tabId, link.callback)).toBe(false);
+  expect(local[oauth.BIND_RESULT_KEY]).toMatchObject({ error: "failed", message: "Can't reach FlexTab. Check your connection." });
 });
 
 it("ignores a success page nobody here started: no redeem, no notice (a crafted link)", async () => {

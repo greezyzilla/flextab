@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useAuthStore } from "~src/store/useAuthStore";
-import { apiGetBillingStatus, ApiError, type BillingStatus } from "~src/services/api";
+import { apiGetBillingStatus, ApiError, problemText, type BillingStatus } from "~src/services/api";
 import { exportWorkspace } from "~src/services/exportWorkspace";
 import { navigate } from "~src/lib/route";
 import { ConfirmCode } from "~src/components/ConfirmCode";
@@ -49,12 +49,11 @@ export function DeleteAccountDialog({ open, onOpenChange }: { open: boolean; onO
       onOpenChange(false);
       navigate("/");
     } catch (err) {
+      // The server words the problem; its code and action decide where it shows.
       if (err instanceof ApiError && err.code === "confirm_required") {
-        code.setProblem({ text: "The code expired.", resend: true });
-      } else if (err instanceof ApiError && err.status === 409) {
-        setError({ text: "Your subscription renews. Cancel it first, then delete your account.", toPlan: true });
+        code.setProblem({ text: problemText(err, "The code expired."), resend: true });
       } else {
-        setError({ text: "Your account was not deleted. Please try again." });
+        setError({ text: problemText(err, "Your account was not deleted. Please try again."), toPlan: err instanceof ApiError && err.action === "open_plan" });
       }
     } finally {
       setBusy(false);

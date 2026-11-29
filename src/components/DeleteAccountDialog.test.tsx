@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { DeleteAccountDialog } from "./DeleteAccountDialog"
 import { useAuthStore } from "~src/store/useAuthStore"
-import { ApiError } from "~src/services/api"
+import { serverError } from "~src/test/serverError"
 
 const { billing, exportWorkspace, sendCode, confirmCode } = vi.hoisted(() => ({ billing: vi.fn(), exportWorkspace: vi.fn(), sendCode: vi.fn(), confirmCode: vi.fn() }))
 vi.mock("~src/services/api", async (orig) => ({ ...(await orig<object>()), apiGetBillingStatus: billing, apiSendConfirmCode: sendCode, apiConfirmItsYou: confirmCode }))
@@ -46,7 +46,7 @@ describe("DeleteAccountDialog", () => {
   })
 
   it("keeps the account on a wrong code and offers a new one", async () => {
-    confirmCode.mockRejectedValueOnce(new ApiError(400, "Incorrect code.", "invalid_code"))
+    confirmCode.mockRejectedValueOnce(serverError(400, "Incorrect code.", "invalid_code", { action: "send_new_code" }))
     render(<DeleteAccountDialog open onOpenChange={vi.fn()} />)
     fireEvent.change(codeField(), { target: { value: "111111" } })
     fireEvent.click(screen.getByRole("button", { name: "Delete account" }))
@@ -58,7 +58,7 @@ describe("DeleteAccountDialog", () => {
 
   it("says paid time ends, and points to Plan when a renewing subscription blocks it", async () => {
     billing.mockResolvedValue({ plan: "pro", active: true, ends_at: "2026-12-12T00:00:00Z" })
-    deleteAccount.mockRejectedValue(new ApiError(409, "Cancel your subscription first"))
+    deleteAccount.mockRejectedValue(serverError(409, "Your subscription renews. Cancel it first, then delete your account.", "subscription_renewing", { action: "open_plan" }))
     const onOpenChange = vi.fn()
     render(<DeleteAccountDialog open onOpenChange={onOpenChange} />)
     expect(await screen.findByRole("note")).toHaveTextContent(/until .* ends now\. Paid time isn't refunded\./)
@@ -74,11 +74,11 @@ describe("DeleteAccountDialog", () => {
   })
 
   it("asks for a new code when the confirmation ran out before the delete", async () => {
-    deleteAccount.mockRejectedValue(new ApiError(403, "Confirm it's you", "confirm_required"))
+    deleteAccount.mockRejectedValue(serverError(403, "Confirm it's you again.", "confirm_required", { action: "send_new_code" }))
     render(<DeleteAccountDialog open onOpenChange={vi.fn()} />)
     fireEvent.change(codeField(), { target: { value: "482913" } })
     fireEvent.click(screen.getByRole("button", { name: "Delete account" }))
-    expect(await screen.findByText("The code expired.")).toBeInTheDocument()
+    expect(await screen.findByText("Confirm it's you again.")).toBeInTheDocument()
     expect(screen.getByRole("button", { name: "Send a new code" })).toBeInTheDocument()
   })
 
