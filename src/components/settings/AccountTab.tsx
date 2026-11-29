@@ -18,6 +18,7 @@ import { Icon } from "~src/components/ui/icon";
 import { DoneLine } from "~src/components/ui/done-check";
 import { Mail, AtSign, Laptop, LogIn, MonitorSmartphone, ShieldAlert, TextCursorInput } from "lucide-react";
 import { TextLink } from "~src/components/ui/text-link";
+import { ConfirmItsYouDialog } from "~src/components/ConfirmItsYouDialog";
 import { waitText } from "~src/lib/waitText";
 
 // --- Account Tab ---
@@ -120,6 +121,7 @@ export function SecurityTab() {
   const hasPassword = listedHasPassword ?? !!user?.has_password;
   const [linking, setLinking] = useState<string | null>(null);
   const [unlinking, setUnlinking] = useState<string | null>(null);
+  const [confirmUnlink, setConfirmUnlink] = useState<string | null>(null);
   const [idError, setIdError] = useState('');
   const [availableProviders, setAvailableProviders] = useState<string[] | null>(null);
   useEffect(() => { apiGetAuthProviders().then(setAvailableProviders).catch(() => setAvailableProviders([])); }, []);
@@ -167,6 +169,8 @@ export function SecurityTab() {
       await apiUnbindIdentity(provider);
       loadIdentities();
     } catch (err) {
+      // Removing a way in needs a code from the email first; it retries once confirmed.
+      if (err instanceof ApiError && err.code === 'confirm_required') { setConfirmUnlink(provider); return; }
       setIdError(err instanceof ApiError && err.status === 409
         ? "Can't unlink your only sign-in method. Set a password or link another provider first."
         : "Couldn't unlink that provider.");
@@ -252,6 +256,9 @@ export function SecurityTab() {
   return (
     <SettingsPage>
       <DeleteAccountDialog open={deleteOpen} onOpenChange={setDeleteOpen} />
+      <ConfirmItsYouDialog open={confirmUnlink !== null} onOpenChange={(o) => { if (!o) setConfirmUnlink(null); }}
+        action={`Unlink ${LINKABLE_PROVIDERS.find(p => p.id === confirmUnlink)?.label ?? 'provider'}`}
+        onConfirmed={() => { const provider = confirmUnlink; setConfirmUnlink(null); if (provider) void handleUnlink(provider); }} />
       <SettingsSection
         title="Sign-in methods"
         icon={LogIn}

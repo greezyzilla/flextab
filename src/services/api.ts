@@ -491,6 +491,20 @@ export async function apiLogout(): Promise<void> {
  * Delete the signed-in account and its cloud data. The server checks
  * the typed email too. 409 means a renewing subscription must be cancelled first.
  */
+/**
+ * Mails the account a 6-digit code that confirms it's the person. Deleting the
+ * account and unlinking a sign-in method answer 403 confirm_required until
+ * the session confirms with it (apiConfirmItsYou).
+ */
+export async function apiSendConfirmCode(): Promise<void> {
+  await apiFetch("/api/me/confirm/code", { method: "POST" });
+}
+
+/** Confirms this session with the mailed code, for 10 minutes. */
+export async function apiConfirmItsYou(code: string): Promise<void> {
+  await apiFetch("/api/me/confirm", { method: "POST", body: JSON.stringify({ code }) });
+}
+
 export async function apiDeleteAccount(email: string): Promise<void> {
   await apiFetch("/api/me", { method: "DELETE", body: JSON.stringify({ email }) });
 }

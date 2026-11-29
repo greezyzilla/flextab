@@ -3,7 +3,7 @@ import {
   apiFetch, pushSync, fetchSyncRevision, apiLogin, apiChangePassword,
   getAuthUrl, loadTokens, saveTokens, clearTokens, ApiError, RefreshUnavailableError,
   waitForTokenRefresh, getOAuthUrl, apiGetAuthProviders, apiGetSignInOptions, apiRegister, apiResendVerification, apiVerifySignupCode,
-  apiForgotPassword, apiUpdateProfile, apiListIdentities, apiUnbindIdentity, apiGetPlan,
+  apiForgotPassword, apiUpdateProfile, apiListIdentities, apiUnbindIdentity, apiGetPlan, apiSendConfirmCode, apiConfirmItsYou,
   apiGetCheckoutUrl, apiGetTransactions, apiGetSettings, apiPutSettings, apiLogout,
 } from './api';
 import { onServerReachable, isServerAnswer, noteServerResponse } from './serverReachable';
@@ -486,6 +486,8 @@ describe('endpoint contracts the BE answers (coverage gate)', () => {
     ['apiUpdateProfile', () => apiUpdateProfile('Ana'), {}, '/api/me', 'PATCH', { name: 'Ana' }, undefined],
     ['apiListIdentities', () => apiListIdentities(), { identities: [], has_password: true }, '/api/me/identities', 'GET', undefined, { identities: [], has_password: true }],
     ['apiUnbindIdentity', () => apiUnbindIdentity('github'), {}, '/api/me/identities/github', 'DELETE', undefined, undefined],
+    ['apiSendConfirmCode', () => apiSendConfirmCode(), { status: 'sent' }, '/api/me/confirm/code', 'POST', undefined, undefined],
+    ['apiConfirmItsYou', () => apiConfirmItsYou('482913'), { ok: true }, '/api/me/confirm', 'POST', { code: '482913' }, undefined],
     ['apiGetPlan', () => apiGetPlan(), { plan: 'free' }, '/api/plan', 'GET', undefined, { plan: 'free' }],
     ['apiGetCheckoutUrl', () => apiGetCheckoutUrl(), { url: 'https://pay' }, '/api/billing/checkout', 'POST', { plan: 'pro' }, 'https://pay'],
     ['apiGetCheckoutUrl plus', () => apiGetCheckoutUrl('plus'), { url: 'https://pay' }, '/api/billing/checkout', 'POST', { plan: 'plus' }, 'https://pay'],
