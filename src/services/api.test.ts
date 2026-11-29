@@ -150,7 +150,10 @@ describe('apiFetch', () => {
     // winner's fresh tokens rather than wipe a still-live session.
     await saveTokens({ access_token: 'old', refresh_token: 'rt-old', expires_at: past() });
     const rotated = { access_token: 'new2', refresh_token: 'rt-new', expires_at: future() };
-    (chrome.storage.local.get as any).mockResolvedValue({ auth_tokens: rotated });
+    // The sibling's pair lands in storage while this context's refresh is on its way.
+    (chrome.storage.local.get as any)
+      .mockResolvedValueOnce({ auth_tokens: { access_token: 'old', refresh_token: 'rt-old', expires_at: past() } })
+      .mockResolvedValue({ auth_tokens: rotated });
     (global.fetch as any)
       .mockResolvedValueOnce(res({}, 401))
       .mockResolvedValueOnce(res({ ok: true }));

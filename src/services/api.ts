@@ -150,7 +150,15 @@ async function refreshTokens(): Promise<TokenData | null> {
     // The worker already marked the session expired and cleared the stored pair.
     if (reply?.status === "expired") { tokenData = null; return null; }
     if (reply?.status === "unavailable") throw new RefreshUnavailableError();
-    // No worker answered (it should always be there): refresh here instead.
+    // No worker answered (it should always be there): refresh here instead,
+    // with the pair in storage, never an older copy this page held. The server
+    // ends a session when a token it already rotated away from comes back.
+    let stored: TokenData | undefined;
+    try { stored = (await chrome.storage.local.get("auth_tokens")).auth_tokens as TokenData | undefined; } catch (_) { /* keep the held pair */ }
+    if (stored?.refresh_token && stored.refresh_token !== tokenData.refresh_token) {
+      tokenData = stored;
+      if (!isTokenExpired()) return tokenData;
+    }
   }
   return refreshTokensHere(tokenData.refresh_token);
 }
