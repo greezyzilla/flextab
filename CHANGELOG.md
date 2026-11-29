@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.2.0](https://github.com/greezyzilla/flextab/compare/v0.1.3...v0.2.0) (2026-11-29)
+
+
+### Features
+
+* **auth:** confirm with the mailed code before deleting the account or unlinking ([cf17235](https://github.com/greezyzilla/flextab/commit/cf172354d7f731bb7ebe5b91246f8a6394165fe2))
+* **auth:** finish an email sign-up with the emailed code ([47e3eb2](https://github.com/greezyzilla/flextab/commit/47e3eb20550a503f9e23ef3a751270602440437b))
+* **ui:** a one-time code as six boxes, starting with the sign-up code ([be8fbdb](https://github.com/greezyzilla/flextab/commit/be8fbdb5f26fb99de01c9623f664fd1ef82835b0))
+
+
+### Bug Fixes
+
+* **auth:** a page refreshing without the worker uses the stored pair ([0127701](https://github.com/greezyzilla/flextab/commit/012770196f3db5afc168e6685677de8af5d9cf35))
+* **auth:** link a provider through the worker with a verifier, like sign-in ([74fcab7](https://github.com/greezyzilla/flextab/commit/74fcab743af8ee6fb657548851ed1aa452178845))
+* **auth:** say an email wait in minutes or hours, not seconds ([56df317](https://github.com/greezyzilla/flextab/commit/56df317ce7d18bfcece3f0fcb053259933fb574f))
+* **billing:** read a checkout return only for a checkout started here ([84f6e09](https://github.com/greezyzilla/flextab/commit/84f6e09af2f9417ab30e2449c2b476aabaf16803))
+* **favicons:** never request a favicon URL from tab data ([6f36e23](https://github.com/greezyzilla/flextab/commit/6f36e231a14b0fdcb0c99228e1d909f3621d99cf))
+
 ## [0.1.3](https://github.com/greezyzilla/flextab/compare/v0.1.2...v0.1.3) (2026-11-28)
 
 
