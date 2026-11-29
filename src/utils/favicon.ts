@@ -21,8 +21,8 @@ export function faviconToDataUrl(favIconUrl: string, pageUrl?: string): Promise<
 
 /**
  * Chrome's cached icon for a web page, or null when there is no web page to ask
- * about, or no such cache: Firefox has no `_favicon/`, so there the
- * tab's own favicon URL is kept and FaviconImg falls back to the globe.
+ * about, or no such cache: Firefox has no `_favicon/`, and needs none, since
+ * it already gives a tab's favicon as a data URL.
  */
 export function chromeFaviconUrl(pageUrl: string | undefined): string | null {
   if (!pageUrl || isFirefox()) return null;

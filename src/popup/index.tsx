@@ -330,7 +330,7 @@ function IndexPopup() {
   const ok = !loading && (status.kind === "saved" || status.kind === "already" || status.kind === "updated" || status.kind === "known")
   const tile = status.kind === "unsavable"
     ? <Icon icon={Ban} size="xl" className="text-fg-subtle" />
-    : currentTab && <FaviconImg src={currentTab.favIconUrl} alt="" />
+    : currentTab && <FaviconImg src={currentTab.favIconUrl} pageUrl={currentTab.url} alt="" />
 
   const lead = (t: string) => <span className="font-medium text-fg-muted">{t}</span>
   const groupName = <bdi>{place.group?.name}</bdi>

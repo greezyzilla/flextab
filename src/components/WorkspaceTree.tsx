@@ -54,7 +54,7 @@ function GroupBlock({ group, removed, defaultOpen }: { group: ReturnType<typeof 
           <ul className="flex flex-col gap-1">
             {shown.map(t => (
               <li key={t.id} className="flex min-w-0 items-center gap-2 pr-1">
-                <FaviconImg src={t.favicon} className={cn("h-3.5 w-3.5 shrink-0", removed && "grayscale opacity-60")} />
+                <FaviconImg src={t.favicon} pageUrl={t.url} className={cn("h-3.5 w-3.5 shrink-0", removed && "grayscale opacity-60")} />
                 <span className={cn("truncate text-xs", strike || "text-fg")}>{t.title || t.url}</span>
                 <span className="text-fg-subtle ml-auto shrink-0 text-caption">{hostOf(t.url)}</span>
               </li>

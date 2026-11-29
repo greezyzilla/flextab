@@ -91,14 +91,14 @@ export function DragOverlayContent({ activeId, draggedGroup, draggedTab, dragged
 
         {draggedTab && (
           <>
-            <FaviconImg src={draggedTab.favIconUrl} alt={draggedTab.title} />
+            <FaviconImg src={draggedTab.favIconUrl} pageUrl={draggedTab.url} alt={draggedTab.title} />
             <OpenTabText tab={draggedTab} />
           </>
         )}
 
         {draggedSavedTab && (
           <>
-            <FaviconImg src={draggedSavedTab.favicon} alt={draggedSavedTab.title} />
+            <FaviconImg src={draggedSavedTab.favicon} pageUrl={draggedSavedTab.url} alt={draggedSavedTab.title} />
             <SavedTabText tab={draggedSavedTab} />
           </>
         )}

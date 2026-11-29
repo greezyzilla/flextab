@@ -2,8 +2,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import {
   apiFetch, pushSync, fetchSyncRevision, apiLogin, apiChangePassword,
   getAuthUrl, loadTokens, saveTokens, clearTokens, ApiError, RefreshUnavailableError,
-  waitForTokenRefresh, getOAuthUrl, apiGetAuthProviders, apiGetSignInOptions, apiRegister, apiResendVerification,
-  apiForgotPassword, apiUpdateProfile, apiListIdentities, apiUnbindIdentity, apiGetBindUrl, apiGetPlan,
+  waitForTokenRefresh, getOAuthUrl, apiGetAuthProviders, apiGetSignInOptions, apiRegister, apiResendVerification, apiVerifySignupCode,
+  apiForgotPassword, apiUpdateProfile, apiListIdentities, apiUnbindIdentity, apiGetPlan, apiSendConfirmCode, apiConfirmItsYou,
   apiGetCheckoutUrl, apiGetTransactions, apiGetSettings, apiPutSettings, apiLogout,
 } from './api';
 import { onServerReachable, isServerAnswer, noteServerResponse } from './serverReachable';
@@ -150,7 +150,10 @@ describe('apiFetch', () => {
     // winner's fresh tokens rather than wipe a still-live session.
     await saveTokens({ access_token: 'old', refresh_token: 'rt-old', expires_at: past() });
     const rotated = { access_token: 'new2', refresh_token: 'rt-new', expires_at: future() };
-    (chrome.storage.local.get as any).mockResolvedValue({ auth_tokens: rotated });
+    // The sibling's pair lands in storage while this context's refresh is on its way.
+    (chrome.storage.local.get as any)
+      .mockResolvedValueOnce({ auth_tokens: { access_token: 'old', refresh_token: 'rt-old', expires_at: past() } })
+      .mockResolvedValue({ auth_tokens: rotated });
     (global.fetch as any)
       .mockResolvedValueOnce(res({}, 401))
       .mockResolvedValueOnce(res({ ok: true }));
@@ -463,6 +466,7 @@ describe('endpoint contracts the BE answers (coverage gate)', () => {
   it.each([
     ['apiRegister', () => apiRegister('a@b.c', 'pw'), '/api/auth/register', { email: 'a@b.c', password: 'pw' }],
     ['apiResendVerification', () => apiResendVerification('a@b.c'), '/api/auth/verification/resend', { email: 'a@b.c' }],
+    ['apiVerifySignupCode', () => apiVerifySignupCode('a@b.c', 'pw', '123456'), '/api/auth/verification/code', { email: 'a@b.c', password: 'pw', code: '123456' }],
     ['apiForgotPassword', () => apiForgotPassword('a@b.c'), '/api/auth/password/forgot', { email: 'a@b.c' }],
   ])('%s posts to its public endpoint without a token', async (_, run, path, body) => {
     (global.fetch as any).mockResolvedValueOnce(res({ status: 'sent' }));
@@ -482,7 +486,8 @@ describe('endpoint contracts the BE answers (coverage gate)', () => {
     ['apiUpdateProfile', () => apiUpdateProfile('Ana'), {}, '/api/me', 'PATCH', { name: 'Ana' }, undefined],
     ['apiListIdentities', () => apiListIdentities(), { identities: [], has_password: true }, '/api/me/identities', 'GET', undefined, { identities: [], has_password: true }],
     ['apiUnbindIdentity', () => apiUnbindIdentity('github'), {}, '/api/me/identities/github', 'DELETE', undefined, undefined],
-    ['apiGetBindUrl', () => apiGetBindUrl('github'), { url: 'https://bind' }, '/api/auth/github/bind', 'GET', undefined, 'https://bind'],
+    ['apiSendConfirmCode', () => apiSendConfirmCode(), { status: 'sent' }, '/api/me/confirm/code', 'POST', undefined, undefined],
+    ['apiConfirmItsYou', () => apiConfirmItsYou('482913'), { ok: true }, '/api/me/confirm', 'POST', { code: '482913' }, undefined],
     ['apiGetPlan', () => apiGetPlan(), { plan: 'free' }, '/api/plan', 'GET', undefined, { plan: 'free' }],
     ['apiGetCheckoutUrl', () => apiGetCheckoutUrl(), { url: 'https://pay' }, '/api/billing/checkout', 'POST', { plan: 'pro' }, 'https://pay'],
     ['apiGetCheckoutUrl plus', () => apiGetCheckoutUrl('plus'), { url: 'https://pay' }, '/api/billing/checkout', 'POST', { plan: 'plus' }, 'https://pay'],

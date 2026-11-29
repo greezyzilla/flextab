@@ -264,3 +264,152 @@ it("forgets the attempt when its tab is closed, and survives storage failing whi
   await new Promise(r => setTimeout(r, 0));
   expect(session[oauth.OAUTH_PENDING_KEY]).toBeDefined();
 });
+
+// --- Linking a provider (TASK-143): the same verifier protocol as sign-in ---
+
+/** The API answers the bind start with a consent URL, the redeem with the outcome. */
+function bindServer(redeem: { status: number; body?: unknown } = { status: 200, body: { provider: "google" } }) {
+  vi.mocked(fetch).mockImplementation(async (input: any) => {
+    const path = new URL(String(input)).pathname;
+    if (path === "/api/auth/oauth/bind") return { ok: redeem.status < 400, status: redeem.status, json: async () => redeem.body ?? {} } as any;
+    if (path.endsWith("/bind")) return { ok: true, status: 200, json: async () => ({ url: "https://accounts.example/consent" }) } as any;
+    return { ok: false, status: 404, json: async () => ({}) } as any;
+  });
+}
+
+async function linkAttempt(provider = "google") {
+  local.auth_tokens = tokens();
+  await oauth.startOAuthBind(provider);
+  const pending = structuredClone(session[oauth.OAUTH_BIND_PENDING_KEY]);
+  const callback = `${api}/auth/success#bind_code=${code}&state=${pending.nonce}`;
+  tabs.set(pending.tabId, callback);
+  return { pending, callback };
+}
+
+it("starts a link with its own verifier and S256 challenge, never in the URL", async () => {
+  bindServer();
+  const { pending } = await linkAttempt("github");
+  const start = new URL(String(vi.mocked(fetch).mock.calls[0][0]));
+  expect(start.pathname).toBe("/api/auth/github/bind");
+  const digest = await webcrypto.subtle.digest("SHA-256", new TextEncoder().encode(pending.verifier));
+  expect(start.searchParams.get("code_challenge")).toBe(Buffer.from(digest).toString("base64url"));
+  expect(start.searchParams.get("code_challenge_method")).toBe("S256");
+  expect(start.searchParams.get("state")).toBe(pending.nonce);
+  expect(String(vi.mocked(fetch).mock.calls[0][0])).not.toContain(pending.verifier);
+  expect((vi.mocked(fetch).mock.calls[0][1] as any).headers.Authorization).toBe("Bearer access");
+  expect(vi.mocked(chrome.tabs.update).mock.calls[0][1]).toEqual({ url: "https://accounts.example/consent" });
+});
+
+it("links only on its own tab and nonce, redeems once, and reports the outcome after the server answered", async () => {
+  bindServer();
+  const { pending, callback } = await linkAttempt();
+  expect(await oauth.completeOAuthBind(pending.tabId + 1, callback)).toBe(false);
+  expect(await oauth.completeOAuthBind(pending.tabId, callback.replace(pending.nonce, "n".repeat(43)))).toBe(false);
+  expect(local[oauth.BIND_RESULT_KEY]).toBeUndefined();
+  const result = await Promise.all([oauth.completeOAuthBind(pending.tabId, callback), oauth.completeOAuthBind(pending.tabId, callback)]);
+  expect(result).toEqual([true, false]);
+  const redeems = vi.mocked(fetch).mock.calls.filter(([u]) => String(u).endsWith("/api/auth/oauth/bind"));
+  expect(redeems).toHaveLength(1);
+  expect(JSON.parse(redeems[0][1]!.body as string)).toEqual({ code, state: pending.nonce, code_verifier: pending.verifier });
+  expect(local[oauth.BIND_RESULT_KEY]).toMatchObject({ provider: "google", error: null });
+  expect(session[oauth.OAUTH_BIND_PENDING_KEY]).toBeUndefined();
+  expect(tabs.has(pending.tabId)).toBe(false);
+});
+
+it("reports an identity linked elsewhere as taken and any other refusal as failed", async () => {
+  bindServer({ status: 409, body: { code: "identity_taken" } });
+  let link = await linkAttempt();
+  expect(await oauth.completeOAuthBind(link.pending.tabId, link.callback)).toBe(false);
+  expect(local[oauth.BIND_RESULT_KEY]).toMatchObject({ error: "taken" });
+  bindServer({ status: 400 });
+  link = await linkAttempt();
+  expect(await oauth.completeOAuthBind(link.pending.tabId, link.callback)).toBe(false);
+  expect(local[oauth.BIND_RESULT_KEY]).toMatchObject({ error: "failed" });
+});
+
+it("ignores a success page nobody here started: no redeem, no notice (a crafted link)", async () => {
+  bindServer();
+  local.auth_tokens = tokens();
+  tabs.set(5, `${api}/auth/success#bind_code=${code}&state=${"s".repeat(43)}`);
+  expect(await oauth.completeOAuthBind(5, tabs.get(5)!)).toBe(false);
+  for (const url of [`${api}/auth/success#bound=google`, `${api}/auth/success#bind_code=short&state=x`, `https://evil.example/auth/success#bind_code=${code}&state=${"s".repeat(43)}`])
+    expect(await oauth.completeOAuthBind(5, url)).toBe(false);
+  expect(fetch).not.toHaveBeenCalled();
+  expect(local[oauth.BIND_RESULT_KEY]).toBeUndefined();
+});
+
+it("refuses to link while signed out, for an unknown provider, or when the server gives no consent URL", async () => {
+  bindServer();
+  await expect(oauth.startOAuthBind("google")).rejects.toThrow("Sign in before linking an account");
+  await expect(oauth.startOAuthBind("apple")).rejects.toThrow("Unsupported provider");
+  local.auth_tokens = tokens();
+  vi.mocked(fetch).mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({ url: "javascript:alert(1)" }) } as any);
+  await expect(oauth.startOAuthBind("google")).rejects.toThrow("Could not start linking");
+  vi.mocked(chrome.tabs.create).mockResolvedValueOnce({} as any);
+  await expect(oauth.startOAuthBind("google")).rejects.toThrow("Could not open the linking tab");
+  vi.mocked(chrome.tabs.update).mockRejectedValueOnce(new Error("tab gone"));
+  vi.mocked(chrome.tabs.remove).mockRejectedValueOnce(new Error("No tab with id"));
+  await expect(oauth.startOAuthBind("google")).rejects.toThrow("tab gone");
+  expect(session[oauth.OAUTH_BIND_PENDING_KEY]).toBeUndefined();
+});
+
+it("replaces an older link attempt, expires a stale one, and waits for the tab to show the callback", async () => {
+  bindServer();
+  const old = await linkAttempt();
+  const current = await linkAttempt("github");
+  expect(chrome.tabs.remove).toHaveBeenCalledWith(old.pending.tabId);
+  expect(await oauth.completeOAuthBind(old.pending.tabId, old.callback)).toBe(false);
+  tabs.set(current.pending.tabId, "about:blank");
+  expect(await oauth.completeOAuthBind(current.pending.tabId, current.callback)).toBe(false);
+  expect(session[oauth.OAUTH_BIND_PENDING_KEY]).toBeDefined();
+  session[oauth.OAUTH_BIND_PENDING_KEY].expiresAt = Date.now() - 1;
+  tabs.set(current.pending.tabId, current.callback);
+  expect(await oauth.completeOAuthBind(current.pending.tabId, current.callback)).toBe(false);
+  expect(session[oauth.OAUTH_BIND_PENDING_KEY]).toBeUndefined();
+});
+
+it("routes link starts from extension pages and link callbacks from the top frame", async () => {
+  bindServer();
+  local.auth_tokens = tokens();
+  oauth.registerOAuthMessages();
+  const listener = vi.mocked(chrome.runtime.onMessage.addListener).mock.calls[0][0];
+  expect(listener({ type: oauth.OAUTH_BIND_START, provider: "google" }, { id: chrome.runtime.id, url: `${api}/auth/success` }, vi.fn())).toBeUndefined();
+  const started = new Promise<any>(resolve => listener({ type: oauth.OAUTH_BIND_START, provider: "google" }, { id: chrome.runtime.id, url: chrome.runtime.getURL("newtab.html#/settings/account") }, resolve));
+  expect(await started).toEqual({ ok: true });
+  const pending = session[oauth.OAUTH_BIND_PENDING_KEY];
+  const callback = `${api}/auth/success#bind_code=${code}&state=${pending.nonce}`;
+  tabs.set(pending.tabId, callback);
+  const done = new Promise<any>(resolve => listener({ type: oauth.OAUTH_CALLBACK }, { id: chrome.runtime.id, url: callback, frameId: 0, tab: { id: pending.tabId } } as any, resolve));
+  expect(await done).toEqual({ ok: true });
+  expect(local[oauth.BIND_RESULT_KEY]).toMatchObject({ error: null });
+  expect(local.auth_tokens.access_token).toBe("access");
+  expect(oauth.isBindCallback("not a url")).toBe(false);
+});
+
+it("forgets a link attempt when its tab is closed", async () => {
+  bindServer();
+  oauth.registerOAuthMessages();
+  const onRemoved = vi.mocked(chrome.tabs.onRemoved.addListener).mock.calls[0][0] as (tabId: number) => void;
+  const { pending } = await linkAttempt();
+  onRemoved(pending.tabId + 7);
+  await new Promise(r => setTimeout(r, 0));
+  expect(session[oauth.OAUTH_BIND_PENDING_KEY]).toBeDefined();
+  onRemoved(pending.tabId);
+  await vi.waitFor(() => expect(session[oauth.OAUTH_BIND_PENDING_KEY]).toBeUndefined());
+});
+
+it("links even when tabs it closes are already gone, and keeps the attempt when storage fails on a close", async () => {
+  bindServer();
+  oauth.registerOAuthMessages();
+  const onRemoved = vi.mocked(chrome.tabs.onRemoved.addListener).mock.calls[0][0] as (tabId: number) => void;
+  await linkAttempt();
+  vi.mocked(chrome.tabs.remove).mockRejectedValueOnce(new Error("No tab with id"));
+  const { pending, callback } = await linkAttempt();
+  vi.mocked(chrome.tabs.remove).mockRejectedValueOnce(new Error("No tab with id"));
+  expect(await oauth.completeOAuthBind(pending.tabId, callback)).toBe(true);
+  await linkAttempt();
+  vi.mocked(chrome.storage.session.get).mockRejectedValueOnce(new Error("storage unavailable")).mockRejectedValueOnce(new Error("storage unavailable"));
+  onRemoved(999);
+  await new Promise(r => setTimeout(r, 0));
+  expect(session[oauth.OAUTH_BIND_PENDING_KEY]).toBeDefined();
+});

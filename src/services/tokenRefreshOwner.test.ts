@@ -39,6 +39,43 @@ describe('a page whose token needs refreshing', () => {
     expect(global.fetch).not.toHaveBeenCalled();
   });
 
+  it('without a worker, refreshes with the stored pair, never the older copy it held', async () => {
+    await api.saveTokens({ access_token: 'old', refresh_token: 'rt1', expires_at: past() });
+    await api.loadTokens();
+    // Another context rotated meanwhile and stored a pair that is still fresh: use it, no request.
+    disk.auth_tokens = { access_token: 'sibling', refresh_token: 'rt2', expires_at: future() };
+    vi.mocked(chrome.runtime.sendMessage).mockRejectedValueOnce(new Error('no worker'));
+    (global.fetch as any).mockResolvedValueOnce(res({ ok: true }));
+    await api.apiFetch('/x');
+    expect((global.fetch as any).mock.calls.some((c: any[]) => String(c[0]).includes('/auth/refresh'))).toBe(false);
+    expect((global.fetch as any).mock.calls[0][1].headers.Authorization).toBe('Bearer sibling');
+
+    // The stored pair is due as well: refresh it (rt3), not the page's old copy.
+    disk.auth_tokens = { access_token: 'stale', refresh_token: 'rt3', expires_at: past() };
+    await api.loadTokens();
+    disk.auth_tokens = { access_token: 'stale', refresh_token: 'rt3', expires_at: past() };
+    vi.mocked(chrome.runtime.sendMessage).mockRejectedValueOnce(new Error('no worker'));
+    (global.fetch as any)
+      .mockResolvedValueOnce(res({ access_token: 'new', refresh_token: 'rt4', expires_at: future() }))
+      .mockResolvedValueOnce(res({ ok: true }));
+    await api.apiFetch('/x');
+    const refresh = (global.fetch as any).mock.calls.find((c: any[]) => String(c[0]).includes('/auth/refresh'));
+    expect(JSON.parse(refresh[1].body)).toEqual({ refresh_token: 'rt3' });
+  });
+
+  it('without a worker and with storage unreadable, refreshes the pair it holds', async () => {
+    await api.saveTokens({ access_token: 'old', refresh_token: 'rt1', expires_at: past() });
+    await api.loadTokens();
+    vi.mocked(chrome.runtime.sendMessage).mockRejectedValueOnce(new Error('no worker'));
+    (chrome.storage.local.get as any).mockRejectedValueOnce(new Error('storage unavailable'));
+    (global.fetch as any)
+      .mockResolvedValueOnce(res({ access_token: 'new', refresh_token: 'rt2', expires_at: future() }))
+      .mockResolvedValueOnce(res({ ok: true }));
+    await api.apiFetch('/x');
+    const refresh = (global.fetch as any).mock.calls.find((c: any[]) => String(c[0]).includes('/auth/refresh'));
+    expect(JSON.parse(refresh[1].body)).toEqual({ refresh_token: 'rt1' });
+  });
+
   it('keeps the session and retries later when the worker could not reach the server', async () => {
     await api.saveTokens({ access_token: 'old', refresh_token: 'rt1', expires_at: past() });
     vi.mocked(chrome.runtime.sendMessage).mockResolvedValueOnce({ status: 'unavailable' } as never);

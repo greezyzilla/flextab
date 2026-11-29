@@ -6,8 +6,9 @@ import { Icon } from "~src/components/ui/icon"
 import { IconText } from "~src/components/ui/icon-text"
 import { DoneCheck } from "~src/components/ui/done-check"
 import { BrandMark } from "~src/components/ui/brand-mark"
-import { Input, PasswordField } from "~src/components/ui/input"
+import { Input, OtpInput, PasswordField } from "~src/components/ui/input"
 import { Label } from "~src/components/ui/label"
+import { waitText } from "~src/lib/waitText"
 import { Modal, ModalHeader } from "~src/components/ui/modal"
 import { ApiError, apiForgotPassword, apiGetSignInOptions, apiRegister, apiResendVerification } from "~src/services/api"
 import { requestApiAccess } from "~src/services/apiAccess"
@@ -110,7 +111,7 @@ export function OnboardingScreen({ onBack }: {
   /** Back to the workspace: sign-in is a place you visit, never a wall. */
   onBack: () => void
 }) {
-  const { loginWithGoogle, loginWithGithub, loginWithGitlab, loginWithDiscord, loginWithEmail, isAuthenticated, user } = useAuthStore()
+  const { loginWithGoogle, loginWithGithub, loginWithGitlab, loginWithDiscord, loginWithEmail, verifyEmailCode, isAuthenticated, user } = useAuthStore()
   // Only offer what the server has configured: OAuth providers with
   // credentials, and email sign-up/reset when it can send email. Default to
   // Google if the check fails.
@@ -346,6 +347,11 @@ export function OnboardingScreen({ onBack }: {
             <CheckEmail reason={step.reason} email={step.email} created={step.created === true}
               // A verified sign-up signs in by itself once the person is back here.
               trySignIn={step.reason === "verify" ? () => loginWithEmail(step.email, password) : undefined}
+              // The code finishes this sign-up only with the password it was made with,
+              // and a resend starts a new attempt with that password (not the newest one,
+              // which may be a stranger's).
+              verifyCode={step.reason === "verify" ? (code) => verifyEmailCode(step.email, password, code) : undefined}
+              resendSignup={step.reason === "verify" && password ? () => apiRegister(step.email, password) : undefined}
               onChangeEmail={() => { setMode("create"); setStep({ kind: "offer" }) }}
               onBack={() => { setMode("signin"); setStep({ kind: "offer" }) }} />
           )}
@@ -423,7 +429,7 @@ function formProblem(err: unknown): string {
     if (err.status === 401) return "Wrong email or password."
     if (err.code === "weak_password") return "Use 8 to 72 characters."
     if (err.code === "invalid_email") return "Enter a valid email address."
-    if (err.code === "email_throttled" && err.retryAfter) return `Email just sent. Ask again in ${err.retryAfter}s.`
+    if (err.code === "email_throttled" && err.retryAfter) return `Email just sent. Ask again in ${waitText(err.retryAfter)}.`
     if (err.code === "email_unavailable") return "Email is off right now. Use Google or GitHub."
     if (err.status === 429) return "Too many tries. Wait a minute, then retry."
     if (err.status >= 500) return "FlexTab is busy. Try again in a moment."
@@ -437,18 +443,32 @@ function sendProblem(err: unknown, cooldown: (s: number) => void): string {
   return formProblem(err)
 }
 
-/** An email link is on its way: say where, how long it may take, and offer a resend. */
-function CheckEmail({ reason, email, created = false, trySignIn, onChangeEmail, onBack }: {
+/** The short note for a code the server refused (the status line is one line). */
+function codeProblem(err: unknown): string {
+  if (err instanceof ApiError) {
+    if (err.code === "invalid_code") return "Incorrect code. Check the email or resend it."
+    if (err.code === "code_attempts") return "Too many attempts. Use the link in the email."
+    return err.message
+  }
+  return "Couldn't verify. Try again."
+}
+
+/** An email is on its way: say where, take its code (sign-up), and offer a resend. */
+function CheckEmail({ reason, email, created = false, trySignIn, verifyCode, resendSignup, onChangeEmail, onBack }: {
   reason: "verify" | "reset"
   email: string
   created?: boolean
   trySignIn?: () => Promise<void>
+  verifyCode?: (code: string) => Promise<void>
+  resendSignup?: () => Promise<unknown>
   onChangeEmail: () => void
   onBack: () => void
 }) {
   const { left, start } = useCooldown(RESEND_SECONDS)
   const [note, setNote] = useState('')
   const [sending, setSending] = useState(false)
+  const [code, setCode] = useState('')
+  const [verifying, setVerifying] = useState(false)
 
   // Back from the email (the tab regains focus): try to sign in quietly.
   useEffect(() => {
@@ -462,7 +482,7 @@ function CheckEmail({ reason, email, created = false, trySignIn, onChangeEmail, 
     setSending(true)
     setNote('')
     try {
-      await (reason === "verify" ? apiResendVerification(email) : apiForgotPassword(email))
+      await (reason === "verify" ? (resendSignup ? resendSignup() : apiResendVerification(email)) : apiForgotPassword(email))
       start(RESEND_SECONDS)
       setNote("Sent again.")
     } catch (err) {
@@ -471,16 +491,28 @@ function CheckEmail({ reason, email, created = false, trySignIn, onChangeEmail, 
       setSending(false)
     }
   }
-  const checkNow = async () => {
-    if (!trySignIn) return
+  const submitCode = async (value: string) => {
+    if (!verifyCode || verifying) return
+    setVerifying(true)
     setNote('')
     try {
-      await trySignIn()
+      await verifyCode(value)
     } catch (err) {
-      setNote(err instanceof ApiError && err.code === "email_unverified"
-        ? "Not verified yet."
-        : err instanceof Error ? err.message : "Couldn't sign in. Try again.")
+      // Verified through the link meanwhile: its code is used up, and signing in works.
+      if (trySignIn && err instanceof ApiError && err.code === "invalid_code") {
+        try { await trySignIn(); return } catch (_) { /* still waiting: the code was wrong */ }
+      }
+      setNote(codeProblem(err))
+    } finally {
+      setVerifying(false)
     }
+  }
+  const digits = code.replace(/\D/g, "")
+  const typeCode = (value: string) => {
+    setCode(value)
+    const d = value.replace(/\D/g, "")
+    // The sixth digit (or a pasted code) sends it: nothing else to press.
+    if (d.length === 6 && digits.length !== 6) void submitCode(d)
   }
 
   return (
@@ -496,22 +528,36 @@ function CheckEmail({ reason, email, created = false, trySignIn, onChangeEmail, 
         title={created ? "Account created" : "Check your email"}>
         <p>
           {created
-            ? <>Open the link sent to <span className="text-fg break-all">{email}</span> to turn on sync.</>
+            ? <>Enter the code sent to <span className="text-fg break-all">{email}</span> to turn on sync.</>
             : reason === "verify"
-            ? <>Link sent to <span className="text-fg break-all">{email}</span>.</>
+            ? <>Enter the code sent to <span className="text-fg break-all">{email}</span>.</>
             : <>If <span className="text-fg break-all">{email}</span> has an account, a reset link is on its way.</>}
         </p>
         <p className="text-fg-subtle text-xs">Not there? Check spam.</p>
       </StepHead>
-      <div className="flex flex-col gap-2">
-        {trySignIn
-          ? <Button variant="default" fullWidth onClick={() => void checkNow()}>I&apos;ve opened the link</Button>
-          : <Button variant="default" fullWidth onClick={onBack}>Back to sign in</Button>}
-        <Button variant="secondary" fullWidth disabled={left > 0 || sending} onClick={() => void resend()}>
-          {sending ? "Sending…" : left > 0 ? `Resend email in ${left}s` : "Resend email"}
-        </Button>
-        <p role="status" className="h-4 truncate text-center text-fg-muted text-xs leading-4">{note}</p>
-      </div>
+      {verifyCode ? (
+        <form className="flex flex-col gap-2" onSubmit={(e) => { e.preventDefault(); if (digits.length === 6) void submitCode(digits) }}>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="check-code">Code</Label>
+            <OtpInput id="check-code" value={code} onValueChange={typeCode} aria-describedby="check-note" />
+          </div>
+          <Button variant="default" type="submit" fullWidth disabled={digits.length !== 6 || verifying}>
+            {verifying ? "Verifying…" : "Verify"}
+          </Button>
+          <Button variant="secondary" fullWidth disabled={left > 0 || sending} onClick={() => void resend()}>
+            {sending ? "Sending…" : left > 0 ? `Resend email in ${waitText(left)}` : "Resend email"}
+          </Button>
+          <p id="check-note" role="status" className="h-4 truncate text-center text-fg-muted text-xs leading-4">{note}</p>
+        </form>
+      ) : (
+        <div className="flex flex-col gap-2">
+          <Button variant="default" fullWidth onClick={onBack}>Back to sign in</Button>
+          <Button variant="secondary" fullWidth disabled={left > 0 || sending} onClick={() => void resend()}>
+            {sending ? "Sending…" : left > 0 ? `Resend email in ${waitText(left)}` : "Resend email"}
+          </Button>
+          <p role="status" className="h-4 truncate text-center text-fg-muted text-xs leading-4">{note}</p>
+        </div>
+      )}
     </Frame>
   )
 }

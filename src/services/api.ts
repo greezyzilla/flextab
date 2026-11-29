@@ -150,7 +150,15 @@ async function refreshTokens(): Promise<TokenData | null> {
     // The worker already marked the session expired and cleared the stored pair.
     if (reply?.status === "expired") { tokenData = null; return null; }
     if (reply?.status === "unavailable") throw new RefreshUnavailableError();
-    // No worker answered (it should always be there): refresh here instead.
+    // No worker answered (it should always be there): refresh here instead,
+    // with the pair in storage, never an older copy this page held. The server
+    // ends a session when a token it already rotated away from comes back.
+    let stored: TokenData | undefined;
+    try { stored = (await chrome.storage.local.get("auth_tokens")).auth_tokens as TokenData | undefined; } catch (_) { /* keep the held pair */ }
+    if (stored?.refresh_token && stored.refresh_token !== tokenData.refresh_token) {
+      tokenData = stored;
+      if (!isTokenExpired()) return tokenData;
+    }
   }
   return refreshTokensHere(tokenData.refresh_token);
 }
@@ -332,6 +340,13 @@ export function apiRegister(email: string, password: string): Promise<{ status: 
   return publicAuthPost("/api/auth/register", { email, password });
 }
 
+/** Finishes an email sign-up with the code from its email and the password it
+ *  was made with (a stranger's sign-up with the same address cannot be finished
+ *  with this one's password). Answers with tokens: it signs in. */
+export function apiVerifySignupCode(email: string, password: string, code: string): Promise<TokenData> {
+  return publicAuthPost("/api/auth/verification/code", { email, password, code });
+}
+
 /** A new verification link for an email sign-up still waiting for one. */
 export function apiResendVerification(email: string): Promise<{ status: string }> {
   return publicAuthPost("/api/auth/verification/resend", { email });
@@ -476,6 +491,20 @@ export async function apiLogout(): Promise<void> {
  * Delete the signed-in account and its cloud data. The server checks
  * the typed email too. 409 means a renewing subscription must be cancelled first.
  */
+/**
+ * Mails the account a 6-digit code that confirms it's the person. Deleting the
+ * account and unlinking a sign-in method answer 403 confirm_required until
+ * the session confirms with it (apiConfirmItsYou).
+ */
+export async function apiSendConfirmCode(): Promise<void> {
+  await apiFetch("/api/me/confirm/code", { method: "POST" });
+}
+
+/** Confirms this session with the mailed code, for 10 minutes. */
+export async function apiConfirmItsYou(code: string): Promise<void> {
+  await apiFetch("/api/me/confirm", { method: "POST", body: JSON.stringify({ code }) });
+}
+
 export async function apiDeleteAccount(email: string): Promise<void> {
   await apiFetch("/api/me", { method: "DELETE", body: JSON.stringify({ email }) });
 }
@@ -507,13 +536,6 @@ export async function apiListIdentities(): Promise<{ identities: LinkedIdentity[
  *  account's only remaining sign-in method. */
 export async function apiUnbindIdentity(provider: string): Promise<void> {
   await apiFetch(`/api/me/identities/${provider}`, { method: "DELETE" });
-}
-
-/** Get the OAuth URL for LINKING a provider to the current account (open it in a
- *  tab; the callback links the identity and closes the tab). */
-export async function apiGetBindUrl(provider: string): Promise<string> {
-  const res = await apiFetch<{ url: string }>(`/api/auth/${provider}/bind`);
-  return res.url;
 }
 
 export interface PlanLimits {

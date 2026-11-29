@@ -80,3 +80,21 @@ describe("useBackgroundNotices: session expired", () => {
     expect(toastError).toHaveBeenCalledWith("Your session expired", expect.anything())
   })
 })
+
+describe("useBackgroundNotices: a checkout coming back", () => {
+  it("says the payment is being checked, never that it was received", async () => {
+    const { toast } = await import("sonner")
+    vi.mocked(chrome.storage.local.get).mockResolvedValueOnce({ flextab_billing_result: { outcome: "success", at: 1 } } as never)
+    renderHook(() => useBackgroundNotices())
+    await waitFor(() => expect(toast).toHaveBeenCalledWith("Checking your payment…", { id: "billing-result", description: "Your plan updates once the payment is confirmed." }))
+    expect(toast.success).not.toHaveBeenCalled()
+    expect(chrome.storage.local.remove).toHaveBeenCalledWith("flextab_billing_result")
+  })
+
+  it("says a cancelled checkout was cancelled", async () => {
+    const { toast } = await import("sonner")
+    vi.mocked(chrome.storage.local.get).mockResolvedValueOnce({ flextab_billing_result: { outcome: "cancel", at: 1 } } as never)
+    renderHook(() => useBackgroundNotices())
+    await waitFor(() => expect(toast).toHaveBeenCalledWith("Checkout cancelled"))
+  })
+})

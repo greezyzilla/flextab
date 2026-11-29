@@ -6,7 +6,7 @@ const render = (ui: Parameters<typeof rtlRender>[0], options?: Parameters<typeof
 
 import { ProfileTab, SecurityTab } from "./AccountTab"
 import { useAuthStore } from "~src/store/useAuthStore"
-import { apiForgotPassword, apiGetAuthProviders, apiGetSignInOptions, apiListIdentities } from "~src/services/api"
+import { ApiError, apiConfirmItsYou, apiForgotPassword, apiGetAuthProviders, apiGetSignInOptions, apiListIdentities, apiUnbindIdentity } from "~src/services/api"
 
 vi.mock("~src/services/api", async importOriginal => ({
   ...await importOriginal<typeof import("~src/services/api")>(),
@@ -14,6 +14,9 @@ vi.mock("~src/services/api", async importOriginal => ({
   apiListIdentities: vi.fn(),
   apiGetSignInOptions: vi.fn(async () => ({ providers: ["google", "github"], emailSignup: true })),
   apiForgotPassword: vi.fn(async () => ({ status: "sent_if_registered" })),
+  apiUnbindIdentity: vi.fn(),
+  apiSendConfirmCode: vi.fn(async () => {}),
+  apiConfirmItsYou: vi.fn(async () => {}),
 }))
 
 beforeEach(() => {
@@ -202,5 +205,21 @@ describe("Change password: forgot the current one", () => {
     expect(await screen.findByLabelText("Current password")).toBeInTheDocument()
     await waitFor(() => expect(apiGetSignInOptions).toHaveBeenCalled())
     expect(screen.queryByRole("button", { name: "Forgot it?" })).not.toBeInTheDocument()
+  })
+})
+
+describe("Sign-in & security: unlinking asks for the mailed code first", () => {
+  it("opens Confirm it's you when the server wants proof, then unlinks once confirmed", async () => {
+    vi.mocked(apiListIdentities).mockResolvedValue({ identities: [{ provider: "google", email: "me@example.com" }, { provider: "github", email: "me@example.com" }], has_password: true } as never)
+    vi.mocked(apiUnbindIdentity).mockRejectedValueOnce(new ApiError(403, "confirm", "confirm_required")).mockResolvedValueOnce(undefined)
+    render(<SecurityTab />)
+    fireEvent.click(await screen.findByRole("button", { name: "Unlink Google" }))
+    const dialog = await screen.findByRole("dialog", { name: "Confirm it's you" })
+    fireEvent.change(within(dialog).getByLabelText("Code from the email"), { target: { value: "482913" } })
+    fireEvent.click(within(dialog).getByRole("button", { name: "Unlink Google" }))
+    await waitFor(() => expect(apiUnbindIdentity).toHaveBeenCalledTimes(2))
+    expect(apiConfirmItsYou).toHaveBeenCalledWith("482913")
+    expect(vi.mocked(apiUnbindIdentity).mock.calls.every(([p]) => p === "google")).toBe(true)
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Confirm it's you" })).toBeNull())
   })
 })

@@ -135,4 +135,45 @@ const PasswordField = React.forwardRef<HTMLInputElement, PasswordFieldProps>(
 )
 PasswordField.displayName = "PasswordField"
 
-export { Input, PasswordField, SearchField }
+export interface OtpInputProps extends Omit<React.ComponentProps<"input">, "value" | "onChange" | "type" | "maxLength"> {
+  value: string
+  /** Called with the digits only (spaces, dashes and letters dropped), at most `length`. */
+  onValueChange: (digits: string) => void
+  length?: number
+}
+
+/**
+ * A one-time code as separate boxes, one digit each. Under them is one real
+ * input stretched over the row, so typing, pasting a whole code (with spaces
+ * or a dash), the browser's one-time-code autofill and screen readers all see
+ * one ordinary field; the boxes only draw its digits. Each box is the field
+ * box above at one shape (19:20, a little taller than wide) whatever the
+ * width it is given, and the box the next digit goes into takes the focus edge.
+ */
+const OtpInput = React.forwardRef<HTMLInputElement, OtpInputProps>(
+  ({ value, onValueChange, length = 6, className, disabled, onFocus, onBlur, ...props }, ref) => {
+    const [focused, setFocused] = React.useState(false)
+    const digits = value.replace(/\D/g, "").slice(0, length)
+    const at = Math.min(digits.length, length - 1)
+    return (
+      <div className={cn("relative flex gap-2", disabled && "opacity-50", className)}>
+        {Array.from({ length }, (_, i) => (
+          <div key={i} aria-hidden="true"
+            className={cn("flex aspect-[19/20] min-w-0 flex-1 items-center justify-center font-sans text-xl font-medium tabular-nums text-fg", fieldFrame,
+              focused && i === at && "border-ink/50")}>
+            {digits[i] ?? (focused && i === at ? <span className="h-6 w-px bg-fg motion-safe:animate-pulse" /> : "")}
+          </div>
+        ))}
+        <input ref={ref} {...props} type="text" inputMode="numeric" autoComplete="one-time-code" disabled={disabled}
+          value={digits}
+          onChange={(e) => onValueChange(e.target.value.replace(/\D/g, "").slice(0, length))}
+          onFocus={(e) => { setFocused(true); onFocus?.(e) }}
+          onBlur={(e) => { setFocused(false); onBlur?.(e) }}
+          className="absolute inset-0 h-full w-full cursor-text bg-transparent text-transparent caret-transparent outline-none selection:bg-transparent disabled:cursor-not-allowed" />
+      </div>
+    )
+  },
+)
+OtpInput.displayName = "OtpInput"
+
+export { Input, OtpInput, PasswordField, SearchField }

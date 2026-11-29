@@ -136,7 +136,7 @@ const OpenedTab = ({ tab, windowId, windowLabel, saved, closeAfterSave, targets 
         <span className="relative grid h-5 w-5 place-items-center transition-opacity group-hover/tab:opacity-0 peer-focus-visible:opacity-0">
           {loading ? <Icon icon={Loader2} size="md" className="animate-spin motion-reduce:animate-none text-fg-subtle" label="Loading" />
             : flexTab ? <img src={flexTabIcon()} alt="" className="w-5 h-5" />
-            : <FaviconImg src={tab.favIconUrl} alt="" />}
+            : <FaviconImg src={tab.favIconUrl} pageUrl={tab.url} alt="" />}
           {/* Saved: the popup's flag, a green check on the page's icon. */}
           {savedLabel && (
             <span role="img" aria-label={savedLabel} className="absolute -bottom-1 -right-1 grid h-3 w-3 place-items-center rounded-full bg-success ring-2 ring-black-900">

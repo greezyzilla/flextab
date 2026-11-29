@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { fireEvent, render, screen } from "@testing-library/react"
-import { Input, PasswordField, SearchField, inlineEditFrame } from "./input"
+import { useState } from "react"
+import { Input, OtpInput, PasswordField, SearchField, inlineEditFrame } from "./input"
 
 describe("text field spec", () => {
   it("a form field draws the approved search look with one neutral focus and an invalid edge", () => {
@@ -40,5 +41,45 @@ describe("text field spec", () => {
     fireEvent.click(screen.getByRole("button", { name: "Hide password" }))
     expect(input.type).toBe("password")
     expect(screen.getByRole("button", { name: "Show password" })).toHaveAttribute("aria-controls", "pw")
+  })
+})
+
+describe("OtpInput: a one-time code as boxes over one real field", () => {
+  function Harness({ onDigits }: { onDigits?: (d: string) => void }) {
+    const [v, setV] = useState("")
+    return <OtpInput aria-label="Code" value={v} onValueChange={(d) => { setV(d); onDigits?.(d) }} />
+  }
+
+  it("is one labelled field drawn as six field boxes of one shape", () => {
+    const { container } = render(<Harness />)
+    const field = screen.getByRole("textbox", { name: "Code" })
+    expect(field).toHaveAttribute("inputmode", "numeric")
+    expect(field).toHaveAttribute("autocomplete", "one-time-code")
+    const boxes = container.querySelectorAll('[aria-hidden="true"]')
+    expect(boxes).toHaveLength(6)
+    boxes.forEach((b) => expect(b).toHaveClass("aspect-[19/20]", "rounded-md", "border-ink/25"))
+  })
+
+  it("keeps digits only, up to six, so a pasted code with a space or dash fills every box", () => {
+    const seen: string[] = []
+    const { container } = render(<Harness onDigits={(d) => seen.push(d)} />)
+    const field = screen.getByRole("textbox", { name: "Code" })
+    fireEvent.change(field, { target: { value: "482-913" } })
+    expect(field).toHaveValue("482913")
+    expect([...container.querySelectorAll('[aria-hidden="true"]')].map((b) => b.textContent)).toEqual(["4", "8", "2", "9", "1", "3"])
+    fireEvent.change(field, { target: { value: "12a 345 678" } })
+    expect(seen.at(-1)).toBe("123456")
+  })
+
+  it("marks the box the next digit goes into while focused", () => {
+    const { container } = render(<Harness />)
+    const field = screen.getByRole("textbox", { name: "Code" })
+    fireEvent.change(field, { target: { value: "48" } })
+    const boxes = () => [...container.querySelectorAll('[aria-hidden="true"]')]
+    expect(boxes().some((b) => b.className.includes("border-ink/50"))).toBe(false)
+    fireEvent.focus(field)
+    expect(boxes()[2]).toHaveClass("border-ink/50")
+    fireEvent.blur(field)
+    expect(boxes()[2]).not.toHaveClass("border-ink/50")
   })
 })

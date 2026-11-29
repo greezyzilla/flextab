@@ -83,6 +83,21 @@ describe("checkout availability feedback", () => {
   );
 });
 
+describe("starting a checkout", () => {
+  it("marks it as started here before opening the payment page", async () => {
+    const open = vi.spyOn(window, "open").mockImplementation(() => null);
+    try {
+      vi.mocked(apiGetCheckoutUrl).mockResolvedValueOnce("https://checkout.example.test/session");
+      render(<PlanTab />);
+      fireEvent.click(await screen.findByRole("button", { name: "Upgrade to Plus" }));
+      await waitFor(() => expect(open).toHaveBeenCalledOnce());
+      expect(chrome.storage.local.set).toHaveBeenCalledWith({ flextab_checkout_pending: { at: expect.any(Number) } });
+      const marked = vi.mocked(chrome.storage.local.set).mock.invocationCallOrder.at(-1)!;
+      expect(marked).toBeLessThan(open.mock.invocationCallOrder[0]);
+    } finally { open.mockRestore(); }
+  });
+});
+
 describe("a paid checkout coming back", () => {
   const LIMITS = { max_tabs_total: 150, max_tree_bytes: 524288, max_snapshots: 10 };
   const result = (outcome: string) => vi.mocked(chrome.storage.local.get).mockImplementationOnce(((_k: unknown, cb?: (r: object) => void) => {

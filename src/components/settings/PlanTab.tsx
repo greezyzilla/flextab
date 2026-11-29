@@ -8,6 +8,7 @@ import {
 import { Button } from "~src/components/ui/button";
 import { toast } from "sonner";
 import { BILLING_TOAST_ID } from "~src/hooks/useBackgroundNotices";
+import { markCheckoutStarted } from "~src/services/checkoutPending";
 import { UsageMeter, formatIDR, formatDate, formatBytes, PLAN_PRICE_IDR, CONFIRM_POLL_DELAYS, SettingsList, SettingsListRow, SettingsNotice, SettingsSection } from "./shared";
 
 export function PlanTab() {
@@ -37,6 +38,8 @@ export function PlanTab() {
     setUpgradeError('');
     try {
       const url = await apiGetCheckoutUrl(targetPlan);
+      // Lets the worker read the provider's return page for this checkout only.
+      await markCheckoutStarted();
       window.open(url, '_blank', 'noopener');
     } catch (err) {
       if (err instanceof ApiError && err.status === 503) {
