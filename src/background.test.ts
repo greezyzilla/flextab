@@ -371,6 +371,36 @@ it("does not accept raw callback credentials through tabs.onUpdated", async () =
   expect(chrome.tabs.remove).not.toHaveBeenCalled();
 });
 
+describe("a checkout return page (finding 19: any page can link to it)", () => {
+  const origin = process.env.PLASMO_PUBLIC_API_URL || "http://localhost:3000";
+  const returnTo = async (path: string) => {
+    for (const [listener] of vi.mocked(chrome.tabs.onUpdated.addListener).mock.calls)
+      listener(7, { status: "complete" }, { url: `${origin}${path}` } as any);
+    for (let i = 0; i < 10; i++) await Promise.resolve();
+  };
+
+  it("is left alone when no checkout was started here", async () => {
+    await returnTo("/billing/success?status=berhasil&trx_id=1");
+    expect(disk.flextab_billing_result).toBeUndefined();
+    expect(chrome.tabs.remove).not.toHaveBeenCalled();
+  });
+
+  it.each([["/billing/success?status=berhasil", "success"], ["/billing/cancel", "cancel"]])("reports %s once for a checkout started here", async (path, outcome) => {
+    disk.flextab_checkout_pending = { at: Date.now() };
+    await returnTo(path);
+    await until(() => disk.flextab_billing_result !== undefined);
+    expect(disk.flextab_billing_result).toEqual({ outcome, at: expect.any(Number) });
+    expect(disk.flextab_checkout_pending).toBeUndefined();
+    expect(chrome.tabs.remove).toHaveBeenCalledWith(7);
+    // The marker is used up: the same page again reports nothing new.
+    delete disk.flextab_billing_result;
+    vi.mocked(chrome.tabs.remove).mockClear();
+    await returnTo(path);
+    expect(disk.flextab_billing_result).toBeUndefined();
+    expect(chrome.tabs.remove).not.toHaveBeenCalled();
+  });
+});
+
 describe("background push without access to the server", () => {
   it("keeps the change pending while access is off and pushes once it is back", async () => {
     apiAllowed = false;

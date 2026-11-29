@@ -38,8 +38,9 @@ function showBillingResult(result: unknown) {
   if (result && typeof result === "object" && "outcome" in result) {
     const outcome = (result as { outcome: unknown }).outcome
     if (outcome === "success") {
-      // One id: the plan tab replaces it with the plan once confirmed.
-      toast.success("Payment received", { id: BILLING_TOAST_ID, description: "Confirming your plan…" })
+      // Not a success yet: the return page proves nothing. Settings > Plan
+      // replaces this (same id) with the plan once GET /api/plan shows it.
+      toast("Checking your payment…", { id: BILLING_TOAST_ID, description: "Your plan updates once the payment is confirmed." })
     } else if (outcome === "cancel") {
       toast("Checkout cancelled")
     }

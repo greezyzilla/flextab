@@ -20,6 +20,7 @@ import { runInstallSteps } from "~src/services/installLifecycle";
 import { seedFirstInstall } from "~src/services/firstInstall";
 import { installUpdateFlow, restoreTabsAfterUpdate } from "~src/services/updateFlow";
 import { hasApiAccess } from "~src/services/apiAccess";
+import { takeCheckoutStarted } from "~src/services/checkoutPending";
 import { clearUpdateRequired, installUpdateRequired, readUpdateRequired } from "~src/services/updateRequired";
 
 const API_BASE_URL = process.env.PLASMO_PUBLIC_API_URL || "http://localhost:3000";
@@ -27,11 +28,10 @@ const AUTH_SUCCESS_PATH = "/auth/success";
 const BILLING_SUCCESS_PATH = "/billing/success";
 const BILLING_CANCEL_PATH = "/billing/cancel";
 // Set after a checkout round-trip (see billing.go's BillingSuccessPage /
-// BillingCancelPage) so the open Settings > Plan tab can toast the outcome
-// and re-fetch billing status. NOT a trust signal by itself — the query
-// params on the redirect are unauthenticated (anyone could craft that URL);
-// the open tab re-fetches GET /billing/status for the real,
-// webhook-verified confirmation rather than trusting this outcome directly.
+// BillingCancelPage) so the open Settings > Plan tab can check the outcome.
+// Only read for a checkout this extension started (checkoutPending), since any
+// page can link to the return URL, and NOT proof of payment even then: the
+// plan counts once GET /api/plan shows it (the webhook-verified state).
 const BILLING_RESULT_KEY = "flextab_billing_result";
 const SYNC_DEBOUNCE_MS = 5000;
 // Set right before a push attempt, cleared only once it's confirmed landed (or
@@ -97,9 +97,13 @@ chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
     // confirmed live against iPaymu), not a hash fragment.
     if (url.origin === baseUrl.origin && (url.pathname === BILLING_SUCCESS_PATH || url.pathname === BILLING_CANCEL_PATH)) {
       const outcome = url.pathname === BILLING_SUCCESS_PATH ? "success" : "cancel";
-      void chrome.storage.local.set({
-        [BILLING_RESULT_KEY]: { outcome, at: Date.now() },
-      }).then(() => chrome.tabs.remove(tabId));
+      // A return page nobody started a checkout for is left alone.
+      void takeCheckoutStarted().then((started) => {
+        if (!started) return;
+        return chrome.storage.local.set({
+          [BILLING_RESULT_KEY]: { outcome, at: Date.now() },
+        }).then(() => chrome.tabs.remove(tabId));
+      }).catch(() => {});
     }
   } catch (_) {
     // Invalid URL, ignore
