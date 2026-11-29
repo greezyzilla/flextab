@@ -188,7 +188,7 @@ a ribbon across the row's top-right corner, an icon on
           </IconTooltip>
           {/* Steps aside while the grip shows, as in Opened tabs: the grip sits on the row itself. */}
           <span className="grid h-5 w-5 place-items-center transition-opacity group-hover:opacity-0 peer-focus-visible:opacity-0">
-            <FaviconImg src={tab.favicon} alt="" />
+            <FaviconImg src={tab.favicon} pageUrl={tab.url} alt="" />
           </span>
           {isDuplicate && duplicateMark === "icon" && <DuplicateIcon tone={duplicateTone} />}
         </span>

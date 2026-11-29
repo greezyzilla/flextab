@@ -188,11 +188,11 @@ export function SearchBar() {
     const { hit } = item;
     let icon: ReactNode, title: string, detail: string, aside: ReactNode = null;
     if (hit.kind === "open") {
-      icon = <FaviconImg src={hit.favicon} alt="" className="w-4 h-4 shrink-0" />;
+      icon = <FaviconImg src={hit.favicon} pageUrl={hit.url} alt="" className="w-4 h-4 shrink-0" />;
       title = hit.title; detail = host(hit.url);
       aside = hit.windowLabel && <span className="text-fg-subtle text-caption">{hit.windowLabel}</span>;
     } else if (hit.kind === "saved") {
-      icon = <FaviconImg src={hit.tab.favicon} alt="" className="w-4 h-4 shrink-0" />;
+      icon = <FaviconImg src={hit.tab.favicon} pageUrl={hit.tab.url} alt="" className="w-4 h-4 shrink-0" />;
       title = hit.tab.title || hit.tab.url; detail = `${host(hit.tab.url)} · ${hit.path.join(" › ")}`;
       aside = hit.isOpen && <Tag>Open</Tag>;
     } else if (hit.kind === "action") {
