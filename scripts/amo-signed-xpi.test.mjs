@@ -43,6 +43,13 @@ describe("AMO signed package", () => {
       expect(calls).toHaveLength(3)
     })
 
+    it("keeps waiting while the public API hides a just-submitted version (401, 403)", async () => {
+      let t = 0
+      const { get, calls } = answers({ ok: false, status: 401 }, { ok: false, status: 403 }, json({ file: { status: "public", url, hash: `sha256:${hash}` } }))
+      expect(await waitForSignedFile("0.2.0", { deadline: 10 * 60_000, now: () => t, sleep: async (ms) => { t += ms }, get })).toEqual({ url, sha256: hash })
+      expect(calls).toHaveLength(3)
+    })
+
     it("gives up at the deadline instead of hanging the release", async () => {
       let t = 0
       const get = async () => json({ file: { status: "unreviewed" } })

@@ -41,7 +41,9 @@ export async function waitForSignedFile(version, { deadline, now = Date.now, sle
     if (res.ok) {
       const file = signedFile(await res.json())
       if (file) return file
-    } else if (res.status !== 404) {
+    } else if (![401, 403, 404].includes(res.status)) {
+      // Until a version is approved the public API hides it: 404, or 401 for
+      // a version submitted moments ago (0.2.0). Both mean "keep waiting".
       throw new Error(`AMO answered ${res.status} for ${version}`)
     }
     if (now() + POLL_MS > deadline) return null
