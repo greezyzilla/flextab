@@ -108,7 +108,7 @@ describe("sign-in screen", () => {
     // The code goes with the password this sign-up was made with; the sixth digit sends it.
     expect(screen.getByRole("button", { name: "Verify" })).toBeDisabled()
     verifyEmailCode.mockRejectedValueOnce(new ApiError(400, "x", "invalid_code"))
-    loginWithEmail.mockRejectedValueOnce(new ApiError(403, "Verify your email", "email_unverified"))
+    loginWithEmail.mockRejectedValueOnce(new ApiError(401, "invalid email or password"))
     await user.type(screen.getByLabelText("Code"), "123456")
     expect(verifyEmailCode).toHaveBeenCalledWith("me@own-domain.test", "password1", "123456")
     expect(await screen.findByText("Incorrect code. Check the email or resend it.")).toBeInTheDocument()
@@ -127,34 +127,39 @@ describe("sign-in screen", () => {
     expect(screen.getByLabelText("Email")).toHaveValue("me@own-domain.test")
   })
 
-  it("sends an unverified sign-in back to its link, and resends it after the wait", async () => {
+  it("offers to finish an unfinished sign-up from a refused sign-in, and resends after the wait", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
     try {
-      loginWithEmail.mockRejectedValueOnce(new ApiError(403, "Verify your email", "email_unverified"))
+      // The server answers a waiting sign-up as it does a wrong password.
+      loginWithEmail.mockRejectedValueOnce(new ApiError(401, "invalid email or password"))
       const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
       render(<OnboardingScreen onBack={vi.fn()} />)
       await ready()
       // The modal enables its own pointer events on a later render that a timer
       // schedules; with fake timers that timer has to run before typing.
       await act(async () => { await vi.advanceTimersByTimeAsync(0) })
-      await user.type(screen.getByLabelText("Email"), "me@own-domain.test")
+      await user.type(screen.getByLabelText("Email"), " me@own-domain.test")
       await user.type(screen.getByLabelText("Password"), "password1")
       await user.click(screen.getByRole("button", { name: "Sign in" }))
+      expect(await screen.findByRole("alert")).toHaveTextContent("Wrong email or password. Finish signing up")
+      await user.click(screen.getByRole("button", { name: "Finish signing up" }))
+      // A code for this email and password, never a resend of whatever sign-up is newest.
+      expect(apiResendVerification).toHaveBeenCalledWith("me@own-domain.test", "password1")
+      expect(apiRegister).not.toHaveBeenCalled()
       expect(await screen.findByText("Check your email")).toBeInTheDocument()
       act(() => { vi.advanceTimersByTime(61_000) })
       await user.click(await screen.findByRole("button", { name: "Resend email" }))
-      // A new attempt with this password, never a resend of whatever sign-up is newest.
-      expect(apiRegister).toHaveBeenCalledWith("me@own-domain.test", "password1")
-      expect(apiResendVerification).not.toHaveBeenCalled()
+      expect(apiResendVerification).toHaveBeenCalledTimes(2)
+      expect(apiResendVerification).toHaveBeenLastCalledWith("me@own-domain.test", "password1")
       expect(await screen.findByText(/Sent again/)).toBeInTheDocument()
       // The server's own wait wins when it asks for one.
-      vi.mocked(apiRegister).mockRejectedValueOnce(new ApiError(429, "slow down", "email_throttled", 42))
+      vi.mocked(apiResendVerification).mockRejectedValueOnce(new ApiError(429, "slow down", "email_throttled", 42))
       act(() => { vi.advanceTimersByTime(61_000) })
       await user.click(await screen.findByRole("button", { name: "Resend email" }))
       expect(await screen.findByText(/Ask again in 42s/)).toBeInTheDocument()
       expect(screen.getByRole("button", { name: /Resend email in \d+s/ })).toBeDisabled()
       // A wait of hours (the per-day cap) reads in hours, on the note and the button.
-      vi.mocked(apiRegister).mockRejectedValueOnce(new ApiError(429, "slow down", "email_throttled", 7200))
+      vi.mocked(apiResendVerification).mockRejectedValueOnce(new ApiError(429, "slow down", "email_throttled", 7200))
       act(() => { vi.advanceTimersByTime(43_000) })
       await user.click(await screen.findByRole("button", { name: "Resend email" }))
       expect(await screen.findByText(/Ask again in 2 h\./)).toBeInTheDocument()
@@ -162,6 +167,26 @@ describe("sign-in screen", () => {
     } finally {
       vi.useRealTimers()
     }
+  })
+
+  it("offers to finish signing up only after a refused password, and says why it could not", async () => {
+    const user = userEvent.setup()
+    loginWithEmail.mockRejectedValueOnce(new ApiError(500, "boom"))
+    render(<OnboardingScreen onBack={vi.fn()} />)
+    await ready()
+    await user.type(screen.getByLabelText("Email"), "me@own-domain.test")
+    await user.type(screen.getByLabelText("Password"), "password1")
+    await user.click(screen.getByRole("button", { name: "Sign in" }))
+    expect(await screen.findByText("FlexTab is busy. Try again in a moment.")).toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Finish signing up" })).toBeNull()
+    // Refused, then the send itself is held back: the form says so and stays.
+    loginWithEmail.mockRejectedValueOnce(new ApiError(401, "invalid email or password"))
+    vi.mocked(apiResendVerification).mockRejectedValueOnce(new ApiError(429, "slow down", "email_throttled", 42))
+    await user.click(screen.getByRole("button", { name: "Sign in" }))
+    await user.click(await screen.findByRole("button", { name: "Finish signing up" }))
+    expect(await screen.findByText("Email just sent. Ask again in 42s.")).toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Finish signing up" })).toBeNull()
+    expect(screen.getByRole("button", { name: "Sign in" })).toBeInTheDocument()
   })
 
   it("resets a forgotten password by email, with the typed address", async () => {

@@ -347,12 +347,14 @@ export function apiVerifySignupCode(email: string, password: string, code: strin
   return publicAuthPost("/api/auth/verification/code", { email, password, code });
 }
 
-/** A new verification link for an email sign-up still waiting for one. */
-export function apiResendVerification(email: string): Promise<{ status: string }> {
-  return publicAuthPost("/api/auth/verification/resend", { email });
+/** A new code for an email sign-up still waiting for one, finished with this
+ *  password (never a resend of whichever attempt is newest: it may be a
+ *  stranger's). An address with no waiting sign-up gets nothing. */
+export function apiResendVerification(email: string, password: string): Promise<{ status: string }> {
+  return publicAuthPost("/api/auth/verification/resend", { email, password });
 }
 
-/** A password reset link (or, for a sign-up still waiting, its verification link). */
+/** A password reset link (or, for a sign-up still waiting, a note that it is unfinished). */
 export function apiForgotPassword(email: string): Promise<{ status: string }> {
   return publicAuthPost("/api/auth/password/forgot", { email });
 }

@@ -134,6 +134,9 @@ export function OnboardingScreen({ onBack }: {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
+  // A refused email sign-in may be a sign-up that was never finished: the
+  // server answers both the same, so the form offers to send the code again.
+  const [offerFinish, setOfferFinish] = useState(false)
   const [loading, setLoading] = useState(false)
   const [sessionExpired, setSessionExpired] = useState(false)
   const [sessionChecked, setSessionChecked] = useState(false)
@@ -189,6 +192,7 @@ export function OnboardingScreen({ onBack }: {
     e.preventDefault()
     const access = requestApiAccess()
     setError('')
+    setOfferFinish(false)
     setLoading(true)
     try {
       if (!(await access)) { setError(NO_ACCESS); return }
@@ -199,9 +203,23 @@ export function OnboardingScreen({ onBack }: {
         await loginWithEmail(email.trim(), password)
       }
     } catch (err: unknown) {
-      // Signed up but not verified yet: back to the link, not a dead end.
-      if (err instanceof ApiError && err.code === "email_unverified") setStep({ kind: "check", reason: "verify", email: email.trim() })
-      else setError(formProblem(err))
+      setError(formProblem(err))
+      setOfferFinish(mode === "signin" && err instanceof ApiError && err.status === 401)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  // Never finished signing up: mail a code for this email and password, then take it.
+  const finishSignup = async () => {
+    setOfferFinish(false)
+    setLoading(true)
+    try {
+      await apiResendVerification(email.trim(), password)
+      setError('')
+      setStep({ kind: "check", reason: "verify", email: email.trim() })
+    } catch (err: unknown) {
+      setError(formProblem(err))
     } finally {
       setLoading(false)
     }
@@ -325,7 +343,12 @@ export function OnboardingScreen({ onBack }: {
                 <Button variant="default" type="submit" disabled={loading} fullWidth>
                   {loading ? 'Please wait…' : creating ? 'Create account' : 'Sign in'}
                 </Button>
-                <p id="signin-error" role="alert" className="h-4 truncate text-danger text-xs leading-4">{error}</p>
+                {/* Clipped sideways only (overflow-x: clip keeps y visible), so a link's
+                    underline below the 16px line still shows. */}
+                <p id="signin-error" role="alert" className="h-4 overflow-x-clip text-ellipsis whitespace-nowrap text-danger text-xs leading-4">
+                  {error}
+                  {offerFinish && emailSignup && <>{" "}<TextLink tone="danger" onClick={() => void finishSignup()}>Finish signing up</TextLink></>}
+                </p>
               </form>
             </Frame>
           )}
@@ -348,10 +371,10 @@ export function OnboardingScreen({ onBack }: {
               // A verified sign-up signs in by itself once the person is back here.
               trySignIn={step.reason === "verify" ? () => loginWithEmail(step.email, password) : undefined}
               // The code finishes this sign-up only with the password it was made with,
-              // and a resend starts a new attempt with that password (not the newest one,
+              // and a resend mails a code for that password (not the newest attempt,
               // which may be a stranger's).
               verifyCode={step.reason === "verify" ? (code) => verifyEmailCode(step.email, password, code) : undefined}
-              resendSignup={step.reason === "verify" && password ? () => apiRegister(step.email, password) : undefined}
+              resendSignup={step.reason === "verify" ? () => apiResendVerification(step.email, password) : undefined}
               onChangeEmail={() => { setMode("create"); setStep({ kind: "offer" }) }}
               onBack={() => { setMode("signin"); setStep({ kind: "offer" }) }} />
           )}
@@ -482,7 +505,7 @@ function CheckEmail({ reason, email, created = false, trySignIn, verifyCode, res
     setSending(true)
     setNote('')
     try {
-      await (reason === "verify" ? (resendSignup ? resendSignup() : apiResendVerification(email)) : apiForgotPassword(email))
+      await (reason === "verify" && resendSignup ? resendSignup() : apiForgotPassword(email))
       start(RESEND_SECONDS)
       setNote("Sent again.")
     } catch (err) {

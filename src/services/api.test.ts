@@ -465,7 +465,7 @@ describe('endpoint contracts the BE answers (coverage gate)', () => {
 
   it.each([
     ['apiRegister', () => apiRegister('a@b.c', 'pw'), '/api/auth/register', { email: 'a@b.c', password: 'pw' }],
-    ['apiResendVerification', () => apiResendVerification('a@b.c'), '/api/auth/verification/resend', { email: 'a@b.c' }],
+    ['apiResendVerification', () => apiResendVerification('a@b.c', 'pw'), '/api/auth/verification/resend', { email: 'a@b.c', password: 'pw' }],
     ['apiVerifySignupCode', () => apiVerifySignupCode('a@b.c', 'pw', '123456'), '/api/auth/verification/code', { email: 'a@b.c', password: 'pw', code: '123456' }],
     ['apiForgotPassword', () => apiForgotPassword('a@b.c'), '/api/auth/password/forgot', { email: 'a@b.c' }],
   ])('%s posts to its public endpoint without a token', async (_, run, path, body) => {
