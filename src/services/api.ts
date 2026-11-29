@@ -332,6 +332,13 @@ export function apiRegister(email: string, password: string): Promise<{ status: 
   return publicAuthPost("/api/auth/register", { email, password });
 }
 
+/** Finishes an email sign-up with the code from its email and the password it
+ *  was made with (a stranger's sign-up with the same address cannot be finished
+ *  with this one's password). Answers with tokens: it signs in. */
+export function apiVerifySignupCode(email: string, password: string, code: string): Promise<TokenData> {
+  return publicAuthPost("/api/auth/verification/code", { email, password, code });
+}
+
 /** A new verification link for an email sign-up still waiting for one. */
 export function apiResendVerification(email: string): Promise<{ status: string }> {
   return publicAuthPost("/api/auth/verification/resend", { email });

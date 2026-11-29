@@ -25,9 +25,10 @@ stubResizeObserver()
 
 const loginWithEmail = vi.fn()
 const loginWithGoogle = vi.fn()
+const verifyEmailCode = vi.fn()
 beforeEach(() => {
   vi.clearAllMocks()
-  useAuthStore.setState({ loginWithEmail, loginWithGoogle, loginWithGithub: vi.fn(), isAuthenticated: false, user: null })
+  useAuthStore.setState({ loginWithEmail, loginWithGoogle, verifyEmailCode, loginWithGithub: vi.fn(), isAuthenticated: false, user: null })
   useSavedSpacesStore.setState({ savedSpaces: [] })
   useSyncConflict.setState({ pending: false })
 })
@@ -88,7 +89,7 @@ describe("sign-in screen", () => {
     expect(screen.getByRole("button", { name: "Forgot password?" })).toBeInTheDocument()
   })
 
-  it("creates an account with any email, then waits for its link and signs in by itself", async () => {
+  it("creates an account with any email, then takes the emailed code or signs in by itself after the link", async () => {
     const user = userEvent.setup()
     render(<OnboardingScreen onBack={vi.fn()} />)
     await ready()
@@ -104,10 +105,18 @@ describe("sign-in screen", () => {
     expect(screen.getByText("me@own-domain.test")).toBeInTheDocument()
     // One email a minute: the resend waits, and says how long.
     expect(screen.getByRole("button", { name: /Resend email in \d+s/ })).toBeDisabled()
-    // Not opened yet: say so, keep waiting.
+    // The code goes with the password this sign-up was made with; the sixth digit sends it.
+    expect(screen.getByRole("button", { name: "Verify" })).toBeDisabled()
+    verifyEmailCode.mockRejectedValueOnce(new ApiError(400, "x", "invalid_code"))
     loginWithEmail.mockRejectedValueOnce(new ApiError(403, "Verify your email", "email_unverified"))
-    await user.click(screen.getByRole("button", { name: "I've opened the link" }))
-    expect(await screen.findByText(/Not verified yet/)).toBeInTheDocument()
+    await user.type(screen.getByLabelText("Code"), "123456")
+    expect(verifyEmailCode).toHaveBeenCalledWith("me@own-domain.test", "password1", "123456")
+    expect(await screen.findByText("Incorrect code. Check the email or resend it.")).toBeInTheDocument()
+    // Verified through the link meanwhile: the used code is refused, signing in works.
+    verifyEmailCode.mockRejectedValueOnce(new ApiError(400, "x", "invalid_code"))
+    loginWithEmail.mockResolvedValueOnce(undefined)
+    await user.click(screen.getByRole("button", { name: "Verify" }))
+    expect(loginWithEmail).toHaveBeenLastCalledWith("me@own-domain.test", "password1")
     // Back from the email: it tries to sign in without being asked.
     loginWithEmail.mockResolvedValueOnce(undefined)
     act(() => { window.dispatchEvent(new Event("focus")) })
@@ -134,10 +143,12 @@ describe("sign-in screen", () => {
       expect(await screen.findByText("Check your email")).toBeInTheDocument()
       act(() => { vi.advanceTimersByTime(61_000) })
       await user.click(await screen.findByRole("button", { name: "Resend email" }))
-      expect(apiResendVerification).toHaveBeenCalledWith("me@own-domain.test")
+      // A new attempt with this password, never a resend of whatever sign-up is newest.
+      expect(apiRegister).toHaveBeenCalledWith("me@own-domain.test", "password1")
+      expect(apiResendVerification).not.toHaveBeenCalled()
       expect(await screen.findByText(/Sent again/)).toBeInTheDocument()
       // The server's own wait wins when it asks for one.
-      vi.mocked(apiResendVerification).mockRejectedValueOnce(new ApiError(429, "slow down", "email_throttled", 42))
+      vi.mocked(apiRegister).mockRejectedValueOnce(new ApiError(429, "slow down", "email_throttled", 42))
       act(() => { vi.advanceTimersByTime(61_000) })
       await user.click(await screen.findByRole("button", { name: "Resend email" }))
       expect(await screen.findByText(/Ask again in 42s/)).toBeInTheDocument()

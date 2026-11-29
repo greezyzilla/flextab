@@ -3,7 +3,7 @@ import { toast } from "sonner";
 import { cancelPendingOAuth, OAUTH_START, type OAuthProvider } from "~src/services/oauthLogin";
 import { PUSH_FAILED_KEY, RESOLUTION_PUSH_KEY, withSyncWriteLock } from "~src/services/syncPolicy";
 import { create } from "zustand";
-import { loadTokens, saveTokens, clearTokens, apiFetch, apiLogin, apiLogout, apiDeleteAccount, ApiError, type LinkedIdentity } from "~src/services/api";
+import { loadTokens, saveTokens, clearTokens, apiFetch, apiLogin, apiVerifySignupCode, apiLogout, apiDeleteAccount, ApiError, type LinkedIdentity } from "~src/services/api";
 import { clearState } from "~src/lib/yjsDoc";
 import { resetYjsHydration } from "~src/store/useSavedSpacesStore";
 import { clearStoredRevision } from "~src/services/revision";
@@ -71,6 +71,8 @@ interface AuthState {
   loginWithGitlab: () => Promise<void>;
   loginWithDiscord: () => Promise<void>;
   loginWithEmail: (email: string, password: string) => Promise<void>;
+  /** Finishes an email sign-up with its emailed code, then signs in. */
+  verifyEmailCode: (email: string, password: string, code: string) => Promise<void>;
   handleAuthCallback: (tokens: TokenData, alreadyStored?: boolean) => Promise<void>;
   /**
    * Sign out. "keep" leaves this device's workspace in place as a local-only
@@ -160,6 +162,11 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
 
   loginWithEmail: async (email: string, password: string) => {
     const tokens = await apiLogin(email, password);
+    await get().handleAuthCallback(tokens);
+  },
+
+  verifyEmailCode: async (email: string, password: string, code: string) => {
+    const tokens = await apiVerifySignupCode(email, password, code);
     await get().handleAuthCallback(tokens);
   },
 

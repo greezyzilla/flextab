@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import {
   apiFetch, pushSync, fetchSyncRevision, apiLogin, apiChangePassword,
   getAuthUrl, loadTokens, saveTokens, clearTokens, ApiError, RefreshUnavailableError,
-  waitForTokenRefresh, getOAuthUrl, apiGetAuthProviders, apiGetSignInOptions, apiRegister, apiResendVerification,
+  waitForTokenRefresh, getOAuthUrl, apiGetAuthProviders, apiGetSignInOptions, apiRegister, apiResendVerification, apiVerifySignupCode,
   apiForgotPassword, apiUpdateProfile, apiListIdentities, apiUnbindIdentity, apiGetBindUrl, apiGetPlan,
   apiGetCheckoutUrl, apiGetTransactions, apiGetSettings, apiPutSettings, apiLogout,
 } from './api';
@@ -463,6 +463,7 @@ describe('endpoint contracts the BE answers (coverage gate)', () => {
   it.each([
     ['apiRegister', () => apiRegister('a@b.c', 'pw'), '/api/auth/register', { email: 'a@b.c', password: 'pw' }],
     ['apiResendVerification', () => apiResendVerification('a@b.c'), '/api/auth/verification/resend', { email: 'a@b.c' }],
+    ['apiVerifySignupCode', () => apiVerifySignupCode('a@b.c', 'pw', '123456'), '/api/auth/verification/code', { email: 'a@b.c', password: 'pw', code: '123456' }],
     ['apiForgotPassword', () => apiForgotPassword('a@b.c'), '/api/auth/password/forgot', { email: 'a@b.c' }],
   ])('%s posts to its public endpoint without a token', async (_, run, path, body) => {
     (global.fetch as any).mockResolvedValueOnce(res({ status: 'sent' }));

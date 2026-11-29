@@ -126,6 +126,17 @@ describe('login flows', () => {
     expect(useAuthStore.getState().user?.id).toBe('u');
     expect(chrome.storage.local.set).toHaveBeenCalledWith(expect.objectContaining({ flextab_fresh_login: true }));
   });
+
+  it('verifyEmailCode finishes the sign-up with its code and signs in', async () => {
+    (global.fetch as any)
+      .mockResolvedValueOnce(jsonRes(tokens()))                                              // verification/code
+      .mockResolvedValueOnce(jsonRes({ id: 'u', email: 'e', name: 'n', avatar: '', provider: 'email', has_password: true })); // /api/me
+    await useAuthStore.getState().verifyEmailCode('e', 'p', '123456');
+    expect(String((global.fetch as any).mock.calls[0][0])).toContain('/api/auth/verification/code');
+    expect(JSON.parse((global.fetch as any).mock.calls[0][1].body)).toEqual({ email: 'e', password: 'p', code: '123456' });
+    expect(useAuthStore.getState().isAuthenticated).toBe(true);
+    expect(useAuthStore.getState().user?.id).toBe('u');
+  });
 });
 
 describe('chrome.storage.onChanged listener', () => {
