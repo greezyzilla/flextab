@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.3.0](https://github.com/greezyzilla/flextab/compare/v0.2.0...v0.3.0) (2026-11-30)
+
+
+### Features
+
+* **auth:** offer to finish an unfinished sign-up from a refused email sign-in ([22e522e](https://github.com/greezyzilla/flextab/commit/22e522ec48dfc698f8eb75a7301f72040a8810a8))
+
+
+### Bug Fixes
+
+* **release:** keep waiting for Mozilla's signature through a 401 ([7373ae0](https://github.com/greezyzilla/flextab/commit/7373ae03dcb2c327be2d40b72d212f798cfcbf9b))
+
 ## [0.2.0](https://github.com/greezyzilla/flextab/compare/v0.1.3...v0.2.0) (2026-11-29)
 
 
