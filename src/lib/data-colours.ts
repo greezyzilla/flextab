@@ -11,7 +11,7 @@ export const PROVIDER_BRAND = {
   googleYellow: "#FBBC05",
   googleRed: "#EA4335",
   gitlab: "#FC6D26",
-  discord: "#5865F2",
+  discord: "#5865F2"
 } as const
 
 /**
@@ -26,7 +26,7 @@ export const SPACE_COLOURS = [
   { name: "Orange", value: "#f97316" },
   { name: "Yellow", value: "#eab308" },
   { name: "Green", value: "#22c55e" },
-  { name: "Cyan", value: "#06b6d4" },
+  { name: "Cyan", value: "#06b6d4" }
 ] as const
 
 export type SpaceColourName = (typeof SPACE_COLOURS)[number]["name"]

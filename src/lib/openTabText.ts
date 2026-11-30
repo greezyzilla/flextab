@@ -1,4 +1,8 @@
-import { SECTION_LABEL, isSettingsRoute, tabFromRoute } from "~src/components/settings/types"
+import {
+  isSettingsRoute,
+  SECTION_LABEL,
+  tabFromRoute
+} from "~src/components/settings/types"
 import { SIGN_IN_ROUTE } from "~src/lib/workspaceAccess"
 
 /**
@@ -15,22 +19,39 @@ import { SIGN_IN_ROUTE } from "~src/lib/workspaceAccess"
  * nothing of its own. A tab opened blank that is still loading its first page
  * has only a pendingUrl: it is named from there.
  */
-export function openTabText(tab: Pick<chrome.tabs.Tab, "title" | "url" | "pendingUrl">): { name: string; address?: string } {
+export function openTabText(
+  tab: Pick<chrome.tabs.Tab, "title" | "url" | "pendingUrl">
+): { name: string; address?: string } {
   // A tab opened blank and still on its way somewhere: where it is going.
   const blank = !tab.url || tab.url === "about:blank"
   const url = (blank && tab.pendingUrl) || tab.url || ""
-  const title = blank && tab.pendingUrl && tab.title === "about:blank" ? "" : (tab.title ?? "").trim()
+  const title =
+    blank && tab.pendingUrl && tab.title === "about:blank"
+      ? ""
+      : (tab.title ?? "").trim()
   let site = ""
   try {
     const u = new URL(url)
-    if (u.protocol === "http:" || u.protocol === "https:") site = u.hostname.replace(/^www\./, "")
-  } catch { /* not a URL: a name from the title or the address as it is */ }
+    if (u.protocol === "http:" || u.protocol === "https:")
+      site = u.hostname.replace(/^www\./, "")
+  } catch {
+    /* not a URL: a name from the title or the address as it is */
+  }
   const plain = (s: string) => {
     let t = s
-    try { t = decodeURI(s) } catch { /* keep it as given */ }
-    return t.replace(/^https?:\/\//i, "").replace(/^www\./, "").replace(/\/+$/, "").toLowerCase()
+    try {
+      t = decodeURI(s)
+    } catch {
+      /* keep it as given */
+    }
+    return t
+      .replace(/^https?:\/\//i, "")
+      .replace(/^www\./, "")
+      .replace(/\/+$/, "")
+      .toLowerCase()
   }
-  const addressOnly = !title || plain(title) === plain(url) || (!!site && plain(title) === site)
+  const addressOnly =
+    !title || plain(title) === plain(url) || (!!site && plain(title) === site)
   if (!addressOnly) return { name: title, address: url || undefined }
   if (site) return { name: site, address: url }
   // Pages that are not on the web and have no title of their own: named for
@@ -47,15 +68,28 @@ function pageKind(url: string): string | null {
   if (/^chrome-extension:/i.test(url)) return "Extension page"
   if (/^view-source:/i.test(url)) {
     try {
-      const host = new URL(url.slice("view-source:".length)).hostname.replace(/^www\./, "")
+      const host = new URL(url.slice("view-source:".length)).hostname.replace(
+        /^www\./,
+        ""
+      )
       if (host) return `Source of ${host}`
-    } catch { /* falls through */ }
+    } catch {
+      /* falls through */
+    }
     return "Page source"
   }
   if (/^file:/i.test(url)) {
-    const last = url.replace(/^file:\/*/i, "").replace(/\/+$/, "").split("/").pop()!
+    const last = url
+      .replace(/^file:\/*/i, "")
+      .replace(/\/+$/, "")
+      .split("/")
+      .pop()!
     if (!last) return "Local file"
-    try { return decodeURIComponent(last) } catch { return last }
+    try {
+      return decodeURIComponent(last)
+    } catch {
+      return last
+    }
   }
   return null
 }
@@ -65,19 +99,27 @@ function pageKind(url: string): string | null {
  * where other rows show their address (its machine address stays out of view).
  * Settings pages use the section names Settings shows.
  */
-export function flexTabPageText(url: string): { name: string; address: string } {
+export function flexTabPageText(url: string): {
+  name: string
+  address: string
+} {
   return { name: flexTabPageName(url), address: "FlexTab" }
 }
 
 function flexTabPageName(url: string): string {
   if (/^chrome:\/\/newtab\b/i.test(url)) return "New tab"
   let u: URL
-  try { u = new URL(url) } catch { return "FlexTab" }
+  try {
+    u = new URL(url)
+  } catch {
+    return "FlexTab"
+  }
   const page = u.pathname.replace(/^\/+/, "")
   if (page.startsWith("popup")) return "Popup"
   if (page.startsWith("options")) return "Settings"
   const route = u.hash.replace(/^#/, "") || "/"
-  if (isSettingsRoute(route)) return `Settings · ${SECTION_LABEL[tabFromRoute(route)]}`
+  if (isSettingsRoute(route))
+    return `Settings · ${SECTION_LABEL[tabFromRoute(route)]}`
   if (route === SIGN_IN_ROUTE) return "Sign in"
   return "New tab"
 }
@@ -91,7 +133,11 @@ export function isFlexTabPage(url?: string): boolean {
 }
 
 /** What an Opened Tabs row prints for a tab, FlexTab pages included; its drag card prints the same. */
-export function openTabRowText(tab: Pick<chrome.tabs.Tab, "title" | "url" | "pendingUrl">): { name: string; address?: string } {
+export function openTabRowText(
+  tab: Pick<chrome.tabs.Tab, "title" | "url" | "pendingUrl">
+): { name: string; address?: string } {
   // isFlexTabPage is false without a url, so the url is there on that side.
-  return isFlexTabPage(tab.url) ? flexTabPageText(tab.url as string) : openTabText(tab)
+  return isFlexTabPage(tab.url)
+    ? flexTabPageText(tab.url as string)
+    : openTabText(tab)
 }

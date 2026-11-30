@@ -1,53 +1,133 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
+
 import * as yjs from "~src/lib/yjsDoc"
 import { useSavedSpacesStore } from "~src/store/useSavedSpacesStore"
-import { insertionIndex, moveCategoryTo, moveGroupTo, moveProjectTo, moveTabTo, placeCategory, placeProject, resolvePickedGroup, shiftCategory, shiftProject } from "./moveTo"
 
-vi.mock("~src/utils/favicon", () => ({ faviconToDataUrl: vi.fn(async (u: string) => u) }))
+import {
+  insertionIndex,
+  moveCategoryTo,
+  moveGroupTo,
+  moveProjectTo,
+  moveTabTo,
+  placeCategory,
+  placeProject,
+  resolvePickedGroup,
+  shiftCategory,
+  shiftProject
+} from "./moveTo"
 
-const tab = (id: string, url: string) => ({ id, url, title: id, favicon: "", order: 0 })
+vi.mock("~src/utils/favicon", () => ({
+  faviconToDataUrl: vi.fn(async (u: string) => u)
+}))
+
+const tab = (id: string, url: string) => ({
+  id,
+  url,
+  title: id,
+  favicon: "",
+  order: 0
+})
 
 beforeEach(async () => {
   await yjs.clearState()
-  yjs.setSpaces([{ id: "s", name: "Work", order: 0, projects: [{ id: "p", name: "Site", order: 0, categories: [
-    { id: "c1", name: "Research", order: 0, groups: [
-      { id: "g1", name: "Reading", order: 0, tabs: [tab("t1", "https://a.com")] },
-      { id: "g2", name: "Later", order: 1, tabs: [] },
-    ] },
-    { id: "c2", name: "Design", order: 1, groups: [] },
-  ] }] }])
+  yjs.setSpaces([
+    {
+      id: "s",
+      name: "Work",
+      order: 0,
+      projects: [
+        {
+          id: "p",
+          name: "Site",
+          order: 0,
+          categories: [
+            {
+              id: "c1",
+              name: "Research",
+              order: 0,
+              groups: [
+                {
+                  id: "g1",
+                  name: "Reading",
+                  order: 0,
+                  tabs: [tab("t1", "https://a.com")]
+                },
+                { id: "g2", name: "Later", order: 1, tabs: [] }
+              ]
+            },
+            { id: "c2", name: "Design", order: 1, groups: [] }
+          ]
+        }
+      ]
+    }
+  ])
   useSavedSpacesStore.setState({ savedSpaces: yjs.getSpaces() })
 })
 
-const category = (id: string) => yjs.getSpaces()[0].projects[0].categories.find((c) => c.id === id)!
+const category = (id: string) =>
+  yjs.getSpaces()[0].projects[0].categories.find((c) => c.id === id)!
 const at = { spaceId: "s", projectId: "p" }
 
 describe("Move to…", () => {
   it("resolves the picked group, a new named group at the top, or Unsorted", () => {
-    expect(resolvePickedGroup({ ...at, categoryId: "c1", groupId: "g2" })).toBe("g2")
-    const created = resolvePickedGroup({ ...at, categoryId: "c1", newGroupName: " Ideas " })!
-    expect(category("c1").groups.find((g) => g.id === created)).toMatchObject({ name: "Ideas", order: -1 })
+    expect(resolvePickedGroup({ ...at, categoryId: "c1", groupId: "g2" })).toBe(
+      "g2"
+    )
+    const created = resolvePickedGroup({
+      ...at,
+      categoryId: "c1",
+      newGroupName: " Ideas "
+    })!
+    expect(category("c1").groups.find((g) => g.id === created)).toMatchObject({
+      name: "Ideas",
+      order: -1
+    })
     const unsorted = resolvePickedGroup({ ...at, categoryId: "c2" })!
-    expect(category("c2").groups.find((g) => g.id === unsorted)?.config).toEqual({ kind: "unsorted" })
+    expect(
+      category("c2").groups.find((g) => g.id === unsorted)?.config
+    ).toEqual({ kind: "unsorted" })
     expect(resolvePickedGroup({ ...at, categoryId: "gone" })).toBeNull()
   })
 
   it("moves a tab within its category and across categories", () => {
-    moveTabTo({ ...at, categoryId: "c1", groupId: "g1" }, "t1", { ...at, categoryId: "c1", groupId: "g2" })
-    expect(category("c1").groups.find((g) => g.id === "g2")!.tabs.map((t) => t.id)).toEqual(["t1"])
-    moveTabTo({ ...at, categoryId: "c1", groupId: "g2" }, "t1", { ...at, categoryId: "c2" })
+    moveTabTo({ ...at, categoryId: "c1", groupId: "g1" }, "t1", {
+      ...at,
+      categoryId: "c1",
+      groupId: "g2"
+    })
+    expect(
+      category("c1")
+        .groups.find((g) => g.id === "g2")!
+        .tabs.map((t) => t.id)
+    ).toEqual(["t1"])
+    moveTabTo({ ...at, categoryId: "c1", groupId: "g2" }, "t1", {
+      ...at,
+      categoryId: "c2"
+    })
     expect(category("c2").groups[0].tabs.map((t) => t.id)).toEqual(["t1"])
   })
 
   it("leaves a tab alone when the target is its own group or missing", () => {
-    moveTabTo({ ...at, categoryId: "c1", groupId: "g1" }, "t1", { ...at, categoryId: "c1", groupId: "g1" })
-    moveTabTo({ ...at, categoryId: "c1", groupId: "g1" }, "t1", { ...at, categoryId: "gone" })
-    expect(category("c1").groups.find((g) => g.id === "g1")!.tabs).toHaveLength(1)
+    moveTabTo({ ...at, categoryId: "c1", groupId: "g1" }, "t1", {
+      ...at,
+      categoryId: "c1",
+      groupId: "g1"
+    })
+    moveTabTo({ ...at, categoryId: "c1", groupId: "g1" }, "t1", {
+      ...at,
+      categoryId: "gone"
+    })
+    expect(category("c1").groups.find((g) => g.id === "g1")!.tabs).toHaveLength(
+      1
+    )
   })
 
   it("moves a group to another category, and ignores its own category", () => {
     moveGroupTo({ ...at, categoryId: "c1" }, "g1", { ...at, categoryId: "c1" })
-    moveGroupTo({ ...at, categoryId: "c1" }, "g1", { ...at, categoryId: "gone" })
+    moveGroupTo({ ...at, categoryId: "c1" }, "g1", {
+      ...at,
+      categoryId: "gone"
+    })
     expect(category("c1").groups.map((g) => g.id)).toContain("g1")
     moveGroupTo({ ...at, categoryId: "c1" }, "g1", { ...at, categoryId: "c2" })
     expect(category("c2").groups.map((g) => g.id)).toEqual(["g1"])
@@ -56,23 +136,54 @@ describe("Move to…", () => {
 
 describe("moving a project or a category", () => {
   const cat = (id: string) => ({ id, name: id, order: 0, groups: [] })
-  const prj = (id: string, categories = [cat(`${id}c`)]) => ({ id, name: id, order: 0, categories })
+  const prj = (id: string, categories = [cat(`${id}c`)]) => ({
+    id,
+    name: id,
+    order: 0,
+    categories
+  })
   beforeEach(() => {
     yjs.setSpaces([
-      { id: "H", name: "Hobby", order: 0, projects: [prj("A"), prj("B", [cat("m1"), cat("m2"), cat("m3")]), prj("C")] },
-      { id: "P", name: "Personal", order: 1, projects: [prj("X")] },
+      {
+        id: "H",
+        name: "Hobby",
+        order: 0,
+        projects: [
+          prj("A"),
+          prj("B", [cat("m1"), cat("m2"), cat("m3")]),
+          prj("C")
+        ]
+      },
+      { id: "P", name: "Personal", order: 1, projects: [prj("X")] }
     ])
-    useSavedSpacesStore.setState({ savedSpaces: yjs.getSpaces(), activeSpaceId: "H", activeProjectId: "B", activeCategoryId: "m2" })
+    useSavedSpacesStore.setState({
+      savedSpaces: yjs.getSpaces(),
+      activeSpaceId: "H",
+      activeProjectId: "B",
+      activeCategoryId: "m2"
+    })
   })
-  const projectsIn = (spaceId: string) => yjs.getSpaces().find((s) => s.id === spaceId)!.projects.map((p) => p.id)
+  const projectsIn = (spaceId: string) =>
+    yjs
+      .getSpaces()
+      .find((s) => s.id === spaceId)!
+      .projects.map((p) => p.id)
   const categoriesIn = (spaceId: string, projectId: string) =>
-    yjs.getSpaces().find((s) => s.id === spaceId)!.projects.find((p) => p.id === projectId)!.categories.map((c) => c.id)
+    yjs
+      .getSpaces()
+      .find((s) => s.id === spaceId)!
+      .projects.find((p) => p.id === projectId)!
+      .categories.map((c) => c.id)
 
   it("moves a project to the end of another space, opens its neighbour, and undoes to the old position", () => {
     const undo = moveProjectTo("H", "B", "P")!
     expect(projectsIn("H")).toEqual(["A", "C"])
     expect(projectsIn("P")).toEqual(["X", "B"])
-    expect(useSavedSpacesStore.getState()).toMatchObject({ activeSpaceId: "H", activeProjectId: "C", activeCategoryId: "Cc" })
+    expect(useSavedSpacesStore.getState()).toMatchObject({
+      activeSpaceId: "H",
+      activeProjectId: "C",
+      activeCategoryId: "Cc"
+    })
     undo()
     expect(projectsIn("H")).toEqual(["A", "B", "C"])
     expect(projectsIn("P")).toEqual(["X"])
@@ -97,11 +208,18 @@ describe("moving a project or a category", () => {
   it("keeps both when the target already has a project with the same name (matched by id, never by name)", () => {
     yjs.setSpaces([
       { id: "H", name: "Hobby", order: 0, projects: [prj("A")] },
-      { id: "P", name: "Personal", order: 1, projects: [{ ...prj("Z"), name: "A" }] },
+      {
+        id: "P",
+        name: "Personal",
+        order: 1,
+        projects: [{ ...prj("Z"), name: "A" }]
+      }
     ])
     useSavedSpacesStore.setState({ savedSpaces: yjs.getSpaces() })
     moveProjectTo("H", "A", "P")
-    expect(yjs.getSpaces()[1].projects.map((p) => `${p.id}:${p.name}`)).toEqual(["Z:A", "A:A"])
+    expect(yjs.getSpaces()[1].projects.map((p) => `${p.id}:${p.name}`)).toEqual(
+      ["Z:A", "A:A"]
+    )
   })
 
   it("does nothing for the same space or a missing project or space", () => {
@@ -113,7 +231,10 @@ describe("moving a project or a category", () => {
   })
 
   it("moves a category to a project in another space, opens its neighbour, and undoes to the old position", () => {
-    const undo = moveCategoryTo({ spaceId: "H", projectId: "B" }, "m2", { spaceId: "P", projectId: "X" })!
+    const undo = moveCategoryTo({ spaceId: "H", projectId: "B" }, "m2", {
+      spaceId: "P",
+      projectId: "X"
+    })!
     expect(categoriesIn("H", "B")).toEqual(["m1", "m3"])
     expect(categoriesIn("P", "X")).toEqual(["Xc", "m2"])
     expect(useSavedSpacesStore.getState().activeCategoryId).toBe("m3")
@@ -123,10 +244,30 @@ describe("moving a project or a category", () => {
   })
 
   it("does nothing for the same project or a missing category or project", () => {
-    expect(moveCategoryTo({ spaceId: "H", projectId: "B" }, "m2", { spaceId: "H", projectId: "B" })).toBeNull()
-    expect(moveCategoryTo({ spaceId: "H", projectId: "B" }, "gone", { spaceId: "P", projectId: "X" })).toBeNull()
-    expect(moveCategoryTo({ spaceId: "H", projectId: "B" }, "m2", { spaceId: "P", projectId: "gone" })).toBeNull()
-    expect(moveCategoryTo({ spaceId: "H", projectId: "gone" }, "m2", { spaceId: "P", projectId: "X" })).toBeNull()
+    expect(
+      moveCategoryTo({ spaceId: "H", projectId: "B" }, "m2", {
+        spaceId: "H",
+        projectId: "B"
+      })
+    ).toBeNull()
+    expect(
+      moveCategoryTo({ spaceId: "H", projectId: "B" }, "gone", {
+        spaceId: "P",
+        projectId: "X"
+      })
+    ).toBeNull()
+    expect(
+      moveCategoryTo({ spaceId: "H", projectId: "B" }, "m2", {
+        spaceId: "P",
+        projectId: "gone"
+      })
+    ).toBeNull()
+    expect(
+      moveCategoryTo({ spaceId: "H", projectId: "gone" }, "m2", {
+        spaceId: "P",
+        projectId: "X"
+      })
+    ).toBeNull()
   })
 
   it("undo does nothing once the item or its old place is gone", () => {
@@ -134,8 +275,15 @@ describe("moving a project or a category", () => {
     moveProjectTo("P", "A", "H") // moved on again before Undo
     undoProject()
     expect(projectsIn("H")).toEqual(["B", "C", "A"])
-    const undoCategory = moveCategoryTo({ spaceId: "H", projectId: "B" }, "m1", { spaceId: "P", projectId: "X" })!
-    useSavedSpacesStore.getState().removeSavedProject("H", yjs.getSpaces()[0].projects.find((p) => p.id === "B")!)
+    const undoCategory = moveCategoryTo(
+      { spaceId: "H", projectId: "B" },
+      "m1",
+      { spaceId: "P", projectId: "X" }
+    )!
+    useSavedSpacesStore.getState().removeSavedProject(
+      "H",
+      yjs.getSpaces()[0].projects.find((p) => p.id === "B")!
+    )
     useSavedSpacesStore.setState({ savedSpaces: yjs.getSpaces() })
     undoCategory()
     expect(categoriesIn("P", "X")).toEqual(["Xc", "m1"])
@@ -143,16 +291,40 @@ describe("moving a project or a category", () => {
 })
 
 describe("order within a parent", () => {
-  const prj = (id: string) => ({ id, name: id, order: 0, categories: [] as any[] })
+  const prj = (id: string) => ({
+    id,
+    name: id,
+    order: 0,
+    categories: [] as any[]
+  })
   const cat = (id: string) => ({ id, name: id, order: 0, groups: [] })
   beforeEach(() => {
-    yjs.setSpaces([{ id: "S", name: "S", order: 0, projects: [
-      { ...prj("a"), categories: [cat("x"), cat("y"), cat("z")] }, prj("b"), prj("c"), prj("d"),
-    ] }])
+    yjs.setSpaces([
+      {
+        id: "S",
+        name: "S",
+        order: 0,
+        projects: [
+          { ...prj("a"), categories: [cat("x"), cat("y"), cat("z")] },
+          prj("b"),
+          prj("c"),
+          prj("d")
+        ]
+      }
+    ])
     useSavedSpacesStore.setState({ savedSpaces: yjs.getSpaces() })
   })
-  const projects = () => yjs.getSpaces()[0].projects.map((p) => p.id).join("")
-  const categories = () => yjs.getSpaces()[0].projects.find((p) => p.id === "a")!.categories.map((c) => c.id).join("")
+  const projects = () =>
+    yjs
+      .getSpaces()[0]
+      .projects.map((p) => p.id)
+      .join("")
+  const categories = () =>
+    yjs
+      .getSpaces()[0]
+      .projects.find((p) => p.id === "a")!
+      .categories.map((c) => c.id)
+      .join("")
 
   it("computes where an item lands before or after another", () => {
     expect(insertionIndex(0, 2, "before")).toBe(1)

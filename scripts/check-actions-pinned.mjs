@@ -25,12 +25,18 @@ function main() {
   const dir = process.argv[2] ?? ".github/workflows"
   const found = readdirSync(dir)
     .filter((f) => /\.ya?ml$/.test(f))
-    .flatMap((f) => unpinned(readFileSync(join(dir, f), "utf8")).map((u) => `${join(dir, f)}:${u.line} ${u.ref}`))
+    .flatMap((f) =>
+      unpinned(readFileSync(join(dir, f), "utf8")).map(
+        (u) => `${join(dir, f)}:${u.line} ${u.ref}`
+      )
+    )
   if (found.length === 0) {
     console.log("Every external action is pinned to a commit SHA.")
     return
   }
-  console.error(`\n✖ Actions not pinned to a full commit SHA:\n  ${found.join("\n  ")}\nPin each to its 40-character SHA, with the version as a comment.\n`)
+  console.error(
+    `\n✖ Actions not pinned to a full commit SHA:\n  ${found.join("\n  ")}\nPin each to its 40-character SHA, with the version as a comment.\n`
+  )
   process.exit(1)
 }
 

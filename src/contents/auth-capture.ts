@@ -6,13 +6,18 @@ import type { PlasmoCSConfig } from "plasmo"
 export const config: PlasmoCSConfig = {
   matches: ["https://api.flextabmanager.com/*"],
   run_at: "document_start",
-  all_frames: false,
+  all_frames: false
 }
 
 try {
   const expectedOrigin = new URL(process.env.PLASMO_PUBLIC_API_URL ?? "").origin
-  if (window.location.origin === expectedOrigin && window.location.pathname === "/auth/success") {
-    void chrome.runtime.sendMessage({ type: "flextab.oauth.callback" }).catch(() => {})
+  if (
+    window.location.origin === expectedOrigin &&
+    window.location.pathname === "/auth/success"
+  ) {
+    void chrome.runtime
+      .sendMessage({ type: "flextab.oauth.callback" })
+      .catch(() => {})
   }
 } catch (_) {
   // No extension context or invalid configuration: do not accept credentials.

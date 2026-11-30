@@ -1,4 +1,5 @@
 import { create } from "zustand"
+
 import { apiGetPlan, type PlanStatus } from "~src/services/api"
 import { requestLimitRecheck } from "~src/services/syncLimit"
 import { useSyncStore } from "~src/store/useSyncStore"
@@ -29,15 +30,23 @@ export const usePlanStore = create<PlanState>((set) => ({
         // ask the background to retry instead of waiting for the next edit.
         const limit = useSyncStore.getState().limit
         const cap = tabCap(status)
-        if (cap !== undefined && limit?.limit === "max_tabs_total" && (cap === 0 || (limit.cap !== undefined && cap > limit.cap))) {
+        if (
+          cap !== undefined &&
+          limit?.limit === "max_tabs_total" &&
+          (cap === 0 || (limit.cap !== undefined && cap > limit.cap))
+        ) {
           void requestLimitRecheck()
         }
       })
-      .catch(() => { /* keep the last value */ })
-      .finally(() => { inFlight = null })
+      .catch(() => {
+        /* keep the last value */
+      })
+      .finally(() => {
+        inFlight = null
+      })
     return inFlight
   },
-  clear: () => set({ status: null }),
+  clear: () => set({ status: null })
 }))
 
 /** Tab cap of the loaded plan: undefined while unknown, 0 for unlimited. */

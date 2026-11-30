@@ -2,15 +2,15 @@
 // One policy everywhere: a save always lands somewhere. Missing
 // levels get default, renamable items and tabs without a chosen group go to
 // the category's Unsorted group (lib/defaultPath).
-import { ensureUnsortedPath } from "~src/lib/defaultPath";
-import type { SavedSpace } from "~src/types";
-import type { SaveTabsTarget } from "~src/services/saveTabsAsGroup";
+import { ensureUnsortedPath } from "~src/lib/defaultPath"
+import type { SaveTabsTarget } from "~src/services/saveTabsAsGroup"
+import type { SavedSpace } from "~src/types"
 
 export type PreferredTarget = {
-  spaceId?: string | null;
-  projectId?: string | null;
-  categoryId?: string | null;
-};
+  spaceId?: string | null
+  projectId?: string | null
+  categoryId?: string | null
+}
 
 /**
  * Pure cascade: walk preferred ids when valid, else first child at each level.
@@ -18,34 +18,35 @@ export type PreferredTarget = {
  */
 export function resolveSaveTargetIds(
   spaces: SavedSpace[],
-  preferred: PreferredTarget = {},
+  preferred: PreferredTarget = {}
 ): SaveTabsTarget {
   const space =
     (preferred.spaceId && spaces.find((s) => s.id === preferred.spaceId)) ||
-    spaces[0];
-  const projects = space?.projects ?? [];
+    spaces[0]
+  const projects = space?.projects ?? []
   const project =
-    (preferred.projectId && projects.find((p) => p.id === preferred.projectId)) ||
-    projects[0];
-  const categories = project?.categories ?? [];
+    (preferred.projectId &&
+      projects.find((p) => p.id === preferred.projectId)) ||
+    projects[0]
+  const categories = project?.categories ?? []
   const category =
     (preferred.categoryId &&
       categories.find((c) => c.id === preferred.categoryId)) ||
-    categories[0];
+    categories[0]
   return {
     spaceId: space?.id ?? "",
     projectId: project?.id ?? "",
-    categoryId: category?.id ?? "",
-  };
+    categoryId: category?.id ?? ""
+  }
 }
 
 /** A ready drop/save destination, down to the group that receives tabs. */
 export type SaveTargetPath = {
-  spaceId: string;
-  projectId: string;
-  categoryId: string;
-  groupId: string;
-};
+  spaceId: string
+  projectId: string
+  categoryId: string
+  groupId: string
+}
 
 /**
  * Resolve a drop target down to a group: the preferred / first
@@ -55,7 +56,7 @@ export type SaveTargetPath = {
  */
 export function ensureSaveTargetPath(
   spaceId: string,
-  preferred: { projectId?: string; categoryId?: string } = {},
+  preferred: { projectId?: string; categoryId?: string } = {}
 ): SaveTargetPath | null {
-  return ensureUnsortedPath(spaceId, preferred);
+  return ensureUnsortedPath(spaceId, preferred)
 }

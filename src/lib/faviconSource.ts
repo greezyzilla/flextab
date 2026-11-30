@@ -1,4 +1,4 @@
-import { chromeFaviconUrl } from "~src/utils/favicon";
+import { chromeFaviconUrl } from "~src/utils/favicon"
 
 // Where a favicon may be loaded from (TASK-147, pentest 2026-11-29). Favicon
 // URLs come from tab data, and tab data can come from a backup, an import or a
@@ -20,8 +20,8 @@ import { chromeFaviconUrl } from "~src/utils/favicon";
  *   have come from data captured elsewhere, such as a share or an import.
  */
 export function faviconSource(src?: string, pageUrl?: string): string | null {
-  if (!src) return null;
-  if (/^data:image\//i.test(src)) return src;
-  if (!/^https?:\/\//i.test(src)) return null;
-  return chromeFaviconUrl(pageUrl);
+  if (!src) return null
+  if (/^data:image\//i.test(src)) return src
+  if (!/^https?:\/\//i.test(src)) return null
+  return chromeFaviconUrl(pageUrl)
 }

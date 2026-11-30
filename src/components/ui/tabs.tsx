@@ -1,5 +1,5 @@
-import * as React from "react"
 import * as TabsPrimitive from "@radix-ui/react-tabs"
+import * as React from "react"
 
 import { cn } from "~src/lib/utils"
 
@@ -12,7 +12,11 @@ const Tabs = React.forwardRef<
   React.ElementRef<typeof TabsPrimitive.Root>,
   React.ComponentPropsWithoutRef<typeof TabsPrimitive.Root>
 >(({ className, ...props }, ref) => (
-  <TabsPrimitive.Root ref={ref} className={cn("flex flex-col gap-7", className)} {...props} />
+  <TabsPrimitive.Root
+    ref={ref}
+    className={cn("flex flex-col gap-7", className)}
+    {...props}
+  />
 ))
 Tabs.displayName = TabsPrimitive.Root.displayName
 
@@ -52,10 +56,7 @@ const TabsContent = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <TabsPrimitive.Content
     ref={ref}
-    className={cn(
-      "outline-none",
-      className
-    )}
+    className={cn("outline-none", className)}
     {...props}
   />
 ))

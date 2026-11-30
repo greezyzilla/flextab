@@ -1,9 +1,14 @@
 import type { ReactNode } from "react"
-import { Kbd } from "~src/components/ui/kbd"
-import { useUIStore } from "~src/store/useUIStore"
+
 import { Button } from "~src/components/ui/button"
-import { TREE_LABEL_BOX, TREE_ROW_FOCUS, TREE_ROW_TEXT } from "~src/components/ui/tree-row-button"
+import { Kbd } from "~src/components/ui/kbd"
 import { TREE_HEADER_END, TREE_ROW_END } from "~src/components/ui/row-actions"
+import {
+  TREE_LABEL_BOX,
+  TREE_ROW_FOCUS,
+  TREE_ROW_TEXT
+} from "~src/components/ui/tree-row-button"
+import { useUIStore } from "~src/store/useUIStore"
 
 /**
  * The left panel's frame: the workspace tree (LeftPanel) and the
@@ -43,9 +48,15 @@ export const PANEL_ROW_TEXT = TREE_ROW_TEXT
 export function PanelFooter({ start }: { start?: ReactNode }) {
   return (
     <div className="flex items-center justify-between gap-2 px-4 py-2 border-t border-line">
-      <div className="min-w-0 text-caption font-sans text-fg-subtle">{start}</div>
+      <div className="min-w-0 text-caption font-sans text-fg-subtle">
+        {start}
+      </div>
       {/* The one visible way in to every shortcut. */}
-      <Button variant="quiet" size="footer" className="shrink-0" onClick={() => useUIStore.getState().setShortcutsOpen(true)}>
+      <Button
+        variant="quiet"
+        size="footer"
+        className="shrink-0"
+        onClick={() => useUIStore.getState().setShortcutsOpen(true)}>
         Shortcuts
         <Kbd shortcut="?" />
       </Button>
@@ -60,7 +71,8 @@ export function PanelFooter({ start }: { start?: ReactNode }) {
  * whole file (scripts, dependencies, overrides) into the page.
  */
 function versionText(): string {
-  const manifest = typeof chrome !== "undefined" ? chrome.runtime?.getManifest?.() : undefined
+  const manifest =
+    typeof chrome !== "undefined" ? chrome.runtime?.getManifest?.() : undefined
   return manifest?.version_name || manifest?.version || "0.0.0"
 }
 

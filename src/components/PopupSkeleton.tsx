@@ -16,10 +16,14 @@ export function PopupSkeleton() {
           <PageTile>{null}</PageTile>
           <div className="min-w-0">
             <Skeleton line={24} width="72%" height={14} />
-            <div className="mt-0.5"><Skeleton line={18} width="48%" height={10} tone="faint" /></div>
+            <div className="mt-0.5">
+              <Skeleton line={18} width="48%" height={10} tone="faint" />
+            </div>
           </div>
         </div>
-        <ActionList><ActionRowSkeleton /></ActionList>
+        <ActionList>
+          <ActionRowSkeleton />
+        </ActionList>
       </section>
     </main>
   )

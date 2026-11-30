@@ -1,5 +1,5 @@
-import * as React from "react"
 import { GripVertical } from "lucide-react"
+import * as React from "react"
 
 import { Icon } from "~src/components/ui/icon"
 import { cn } from "~src/lib/utils"
@@ -17,20 +17,21 @@ export interface DragHandleProps extends React.ButtonHTMLAttributes<HTMLButtonEl
   reveal: string
 }
 
-const DragHandle = React.forwardRef<HTMLButtonElement, DragHandleProps>(({ reveal, className, ...props }, ref) => (
-  <button
-    ref={ref}
-    type="button"
-    className={cn(
-      "peer pointer-events-auto absolute -inset-0.5 z-10 flex cursor-grab items-center justify-center rounded opacity-0 outline-none transition-opacity focus-visible:opacity-100 focus-visible:ring-1 focus-visible:ring-ring active:cursor-grabbing",
-      reveal,
-      className,
-    )}
-    {...props}
-  >
-    <Icon icon={GripVertical} size="sm" className="text-fg-muted" />
-  </button>
-))
+const DragHandle = React.forwardRef<HTMLButtonElement, DragHandleProps>(
+  ({ reveal, className, ...props }, ref) => (
+    <button
+      ref={ref}
+      type="button"
+      className={cn(
+        "peer pointer-events-auto absolute -inset-0.5 z-10 flex cursor-grab items-center justify-center rounded opacity-0 outline-none transition-opacity focus-visible:opacity-100 focus-visible:ring-1 focus-visible:ring-ring active:cursor-grabbing",
+        reveal,
+        className
+      )}
+      {...props}>
+      <Icon icon={GripVertical} size="sm" className="text-fg-muted" />
+    </button>
+  )
+)
 DragHandle.displayName = "DragHandle"
 
 export { DragHandle }

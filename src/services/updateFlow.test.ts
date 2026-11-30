@@ -2,8 +2,17 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { installSteps, runInstallSteps } from "./installLifecycle"
 import {
-  APPLY_UPDATE_NOW_MESSAGE, PREPARE_UPDATE_MESSAGE, RESTORE_TABS_KEY, UPDATE_ALARM, UPDATE_FORCE_KEY, UPDATE_READY_KEY,
-  flexTabKind, installUpdateFlow, restoreTabsAfterUpdate, tryApplyUpdate, type RestoreTab,
+  APPLY_UPDATE_NOW_MESSAGE,
+  flexTabKind,
+  installUpdateFlow,
+  PREPARE_UPDATE_MESSAGE,
+  RESTORE_TABS_KEY,
+  restoreTabsAfterUpdate,
+  tryApplyUpdate,
+  UPDATE_ALARM,
+  UPDATE_FORCE_KEY,
+  UPDATE_READY_KEY,
+  type RestoreTab
 } from "./updateFlow"
 
 const ORIGIN = "chrome-extension://test/"
@@ -19,11 +28,28 @@ beforeEach(() => {
   disk = {}
   tabs = []
   focused = { focused: true }
-  vi.mocked(chrome.storage.local.get).mockImplementation((async (keys: string | string[]) =>
-    Object.fromEntries([keys].flat().filter((k) => k in disk).map((k) => [k, structuredClone(disk[k])]))) as never)
-  vi.mocked(chrome.storage.local.set).mockImplementation((async (v: Record<string, unknown>) => { Object.assign(disk, structuredClone(v)) }) as never)
-  vi.mocked(chrome.storage.local.remove).mockImplementation((async (keys: string | string[]) => { for (const k of [keys].flat()) delete disk[k] }) as never)
-  c.tabs.query = vi.fn(async () => tabs.map((t) => ({ windowId: 1, index: 0, active: false, ...t })))
+  vi.mocked(chrome.storage.local.get).mockImplementation((async (
+    keys: string | string[]
+  ) =>
+    Object.fromEntries(
+      [keys]
+        .flat()
+        .filter((k) => k in disk)
+        .map((k) => [k, structuredClone(disk[k])])
+    )) as never)
+  vi.mocked(chrome.storage.local.set).mockImplementation((async (
+    v: Record<string, unknown>
+  ) => {
+    Object.assign(disk, structuredClone(v))
+  }) as never)
+  vi.mocked(chrome.storage.local.remove).mockImplementation((async (
+    keys: string | string[]
+  ) => {
+    for (const k of [keys].flat()) delete disk[k]
+  }) as never)
+  c.tabs.query = vi.fn(async () =>
+    tabs.map((t) => ({ windowId: 1, index: 0, active: false, ...t }))
+  )
   c.tabs.sendMessage = vi.fn(async () => ({ ok: true }))
   c.tabs.get = vi.fn(async (id: number) => {
     const tab = tabs.find((t) => t.id === id)
@@ -34,21 +60,34 @@ beforeEach(() => {
   c.tabs.create = vi.fn(async () => ({}))
   c.windows.getLastFocused = vi.fn(async () => ({
     focused: focused.focused,
-    tabs: tabs.map((t) => ({ ...t, active: t.id === focused.activeId })),
+    tabs: tabs.map((t) => ({ ...t, active: t.id === focused.activeId }))
   }))
   c.alarms = { ...c.alarms, clear: vi.fn(async () => true) }
 })
 
-const ready = () => { disk[UPDATE_READY_KEY] = { version: "0.1.0.8", at: 1 } }
+const ready = () => {
+  disk[UPDATE_READY_KEY] = { version: "0.1.0.8", at: 1 }
+}
 const deps = () => ({ flushBackground: vi.fn(async () => {}), reload: vi.fn() })
 
 describe("installSteps", () => {
   it("seeds the first workspace, then runs the shared setup, on a first install", () => {
-    expect(installSteps("install")).toEqual(["deviceId", "seed", "menus", "initialPush"])
+    expect(installSteps("install")).toEqual([
+      "deviceId",
+      "seed",
+      "menus",
+      "initialPush"
+    ])
   })
 
   it("restores the dropped pages on an update and runs no install-only work", () => {
-    expect(installSteps("update")).toEqual(["deviceId", "menus", "restoreTabs", "clearUpdateRequired", "initialPush"])
+    expect(installSteps("update")).toEqual([
+      "deviceId",
+      "menus",
+      "restoreTabs",
+      "clearUpdateRequired",
+      "initialPush"
+    ])
     expect(installSteps("install")).not.toContain("restoreTabs")
   })
 
@@ -56,21 +95,31 @@ describe("installSteps", () => {
     expect(installSteps("chrome_update")).not.toContain("restoreTabs")
   })
 
-  it.each(["update", "chrome_update", "shared_module_update"])("never seeds on %s", reason => {
-    expect(installSteps(reason)).not.toContain("seed")
-  })
+  it.each(["update", "chrome_update", "shared_module_update"])(
+    "never seeds on %s",
+    (reason) => {
+      expect(installSteps(reason)).not.toContain("seed")
+    }
+  )
 
   it("runs every step even when one fails", async () => {
     const ran: string[] = []
     await runInstallSteps("update", {
       deviceId: () => ran.push("deviceId"),
       seed: () => ran.push("seed"),
-      menus: () => { throw new Error("menus") },
+      menus: () => {
+        throw new Error("menus")
+      },
       restoreTabs: () => ran.push("restoreTabs"),
       clearUpdateRequired: () => ran.push("clearUpdateRequired"),
-      initialPush: () => ran.push("initialPush"),
+      initialPush: () => ran.push("initialPush")
     })
-    expect(ran).toEqual(["deviceId", "restoreTabs", "clearUpdateRequired", "initialPush"])
+    expect(ran).toEqual([
+      "deviceId",
+      "restoreTabs",
+      "clearUpdateRequired",
+      "initialPush"
+    ])
   })
 })
 
@@ -106,21 +155,56 @@ describe("tryApplyUpdate", () => {
     tabs = [
       { id: 1, url: "chrome://newtab/", windowId: 1, index: 0 },
       { id: 2, url: "https://example.com/", windowId: 1, index: 1 },
-      { id: 3, url: `${ORIGIN}newtab.html#/settings`, windowId: 2, index: 4, active: true },
+      {
+        id: 3,
+        url: `${ORIGIN}newtab.html#/settings`,
+        windowId: 2,
+        index: 4,
+        active: true
+      }
     ]
     focused = { focused: true, activeId: 2 }
     const order: string[] = []
-    c.tabs.sendMessage = vi.fn(async (id: number) => { order.push(`flush ${id}`); return { ok: true } })
-    const d = { flushBackground: vi.fn(async () => { order.push("flush background") }), reload: vi.fn(() => order.push("reload")) }
+    c.tabs.sendMessage = vi.fn(async (id: number) => {
+      order.push(`flush ${id}`)
+      return { ok: true }
+    })
+    const d = {
+      flushBackground: vi.fn(async () => {
+        order.push("flush background")
+      }),
+      reload: vi.fn(() => order.push("reload"))
+    }
 
     expect(await tryApplyUpdate(d)).toBe(true)
-    expect(chrome.tabs.sendMessage).toHaveBeenCalledWith(1, { type: PREPARE_UPDATE_MESSAGE })
-    expect(chrome.tabs.sendMessage).toHaveBeenCalledWith(3, { type: PREPARE_UPDATE_MESSAGE })
-    expect(chrome.tabs.sendMessage).not.toHaveBeenCalledWith(2, expect.anything())
+    expect(chrome.tabs.sendMessage).toHaveBeenCalledWith(1, {
+      type: PREPARE_UPDATE_MESSAGE
+    })
+    expect(chrome.tabs.sendMessage).toHaveBeenCalledWith(3, {
+      type: PREPARE_UPDATE_MESSAGE
+    })
+    expect(chrome.tabs.sendMessage).not.toHaveBeenCalledWith(
+      2,
+      expect.anything()
+    )
     expect(order.at(-1)).toBe("reload")
     expect(disk[RESTORE_TABS_KEY]).toEqual([
-      { id: 1, windowId: 1, index: 0, url: "chrome://newtab/", active: false, kind: "newtab" },
-      { id: 3, windowId: 2, index: 4, url: `${ORIGIN}newtab.html#/settings`, active: true, kind: "page" },
+      {
+        id: 1,
+        windowId: 1,
+        index: 0,
+        url: "chrome://newtab/",
+        active: false,
+        kind: "newtab"
+      },
+      {
+        id: 3,
+        windowId: 2,
+        index: 4,
+        url: `${ORIGIN}newtab.html#/settings`,
+        active: true,
+        kind: "page"
+      }
     ])
   })
 
@@ -149,7 +233,9 @@ describe("tryApplyUpdate", () => {
 
   it("applies when the focused window cannot be read", async () => {
     ready()
-    c.windows.getLastFocused = vi.fn(async () => { throw new Error("no window") })
+    c.windows.getLastFocused = vi.fn(async () => {
+      throw new Error("no window")
+    })
     const d = deps()
     expect(await tryApplyUpdate(d)).toBe(true)
   })
@@ -158,7 +244,12 @@ describe("tryApplyUpdate", () => {
     ready()
     tabs = [{ id: 1, url: "chrome://newtab/" }]
     let answer!: () => void
-    c.tabs.sendMessage = vi.fn(() => new Promise<void>((r) => { answer = r }))
+    c.tabs.sendMessage = vi.fn(
+      () =>
+        new Promise<void>((r) => {
+          answer = r
+        })
+    )
     const d = deps()
     const first = tryApplyUpdate(d)
     await vi.waitFor(() => expect(chrome.tabs.sendMessage).toHaveBeenCalled())
@@ -171,7 +262,10 @@ describe("tryApplyUpdate", () => {
   it("gives up when the user comes back to FlexTab while the writes finish", async () => {
     ready()
     tabs = [{ id: 1, url: "chrome://newtab/" }]
-    c.tabs.sendMessage = vi.fn(async () => { focused = { focused: true, activeId: 1 }; return { ok: true } })
+    c.tabs.sendMessage = vi.fn(async () => {
+      focused = { focused: true, activeId: 1 }
+      return { ok: true }
+    })
     const d = deps()
     expect(await tryApplyUpdate(d)).toBe(false)
     expect(d.reload).not.toHaveBeenCalled()
@@ -180,14 +274,22 @@ describe("tryApplyUpdate", () => {
 })
 
 describe("restoreTabsAfterUpdate", () => {
-  const saved = (t: Partial<RestoreTab> & { id: number }): RestoreTab =>
-    ({ windowId: 1, index: 0, url: "chrome://newtab/", active: false, kind: "newtab", ...t })
+  const saved = (t: Partial<RestoreTab> & { id: number }): RestoreTab => ({
+    windowId: 1,
+    index: 0,
+    url: "chrome://newtab/",
+    active: false,
+    kind: "newtab",
+    ...t
+  })
 
   it("puts FlexTab back in a new tab the reload left on the browser's new tab page", async () => {
     disk[RESTORE_TABS_KEY] = [saved({ id: 1 })]
     tabs = [{ id: 1, url: "chrome://new-tab-page/" }]
     await restoreTabsAfterUpdate()
-    expect(chrome.tabs.update).toHaveBeenCalledWith(1, { url: "chrome://newtab/" })
+    expect(chrome.tabs.update).toHaveBeenCalledWith(1, {
+      url: "chrome://newtab/"
+    })
   })
 
   it("leaves a new tab the user has already taken elsewhere", async () => {
@@ -198,10 +300,22 @@ describe("restoreTabsAfterUpdate", () => {
   })
 
   it("reopens a closed extension page where it was", async () => {
-    const page = saved({ id: 7, windowId: 2, index: 3, url: `${ORIGIN}newtab.html#/settings`, active: true, kind: "page" })
+    const page = saved({
+      id: 7,
+      windowId: 2,
+      index: 3,
+      url: `${ORIGIN}newtab.html#/settings`,
+      active: true,
+      kind: "page"
+    })
     disk[RESTORE_TABS_KEY] = [page]
     await restoreTabsAfterUpdate()
-    expect(chrome.tabs.create).toHaveBeenCalledWith({ windowId: 2, index: 3, url: page.url, active: true })
+    expect(chrome.tabs.create).toHaveBeenCalledWith({
+      windowId: 2,
+      index: 3,
+      url: page.url,
+      active: true
+    })
   })
 
   it("clears the waiting update, the recorded tabs and the alarm, and runs once", async () => {
@@ -219,7 +333,10 @@ describe("restoreTabsAfterUpdate", () => {
 
 describe("installUpdateFlow", () => {
   it("marks the update ready, starts the alarm, and checks on each signal", async () => {
-    const on = (name: string) => ({ addListener: vi.fn() as ReturnType<typeof vi.fn> & { name?: string }, name })
+    const on = (name: string) => ({
+      addListener: vi.fn() as ReturnType<typeof vi.fn> & { name?: string },
+      name
+    })
     c.runtime.onUpdateAvailable = on("update")
     c.tabs.onActivated = on("tab")
     c.windows.onFocusChanged = on("window")
@@ -227,9 +344,13 @@ describe("installUpdateFlow", () => {
     const d = deps()
     installUpdateFlow(d)
 
-    c.runtime.onUpdateAvailable.addListener.mock.calls[0][0]({ version: "0.1.0.8" })
+    c.runtime.onUpdateAvailable.addListener.mock.calls[0][0]({
+      version: "0.1.0.8"
+    })
     await vi.waitFor(() => expect(d.reload).toHaveBeenCalledOnce()) // nothing open: applied at once
-    expect(chrome.alarms.create).toHaveBeenCalledWith(UPDATE_ALARM, { periodInMinutes: 1 })
+    expect(chrome.alarms.create).toHaveBeenCalledWith(UPDATE_ALARM, {
+      periodInMinutes: 1
+    })
     expect(disk[UPDATE_READY_KEY]).toMatchObject({ version: "0.1.0.8" })
 
     focused = { focused: true, activeId: 1 }
@@ -261,7 +382,11 @@ describe("installing at once when the user asks", () => {
     c.runtime.onUpdateAvailable = { addListener: vi.fn() }
     c.tabs.onActivated = { addListener: vi.fn() }
     c.windows.onFocusChanged = { addListener: vi.fn() }
-    c.alarms = { ...c.alarms, create: vi.fn(), onAlarm: { addListener: vi.fn() } }
+    c.alarms = {
+      ...c.alarms,
+      create: vi.fn(),
+      onAlarm: { addListener: vi.fn() }
+    }
     installUpdateFlow(deps())
     const onMessage = c.runtime.onMessage.addListener.mock.calls[0][0]
     onMessage({ type: APPLY_UPDATE_NOW_MESSAGE }, { id: "someone-else" })

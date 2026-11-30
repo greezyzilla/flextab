@@ -18,10 +18,17 @@ export function revealInWorkspace(target: RevealTarget): void {
   // Anywhere but the workspace ("#/settings/…"): go back to it first.
   if (window.location.hash.replace(/^#\/?/, "")) navigate("/")
   const store = useSavedSpacesStore.getState()
-  if (store.activeSpaceId !== target.spaceId) store.setActiveSpace(target.spaceId)
+  if (store.activeSpaceId !== target.spaceId)
+    store.setActiveSpace(target.spaceId)
   if (target.projectId) {
-    if (useSavedSpacesStore.getState().activeProjectId !== target.projectId) useSavedSpacesStore.getState().setActiveProject(target.projectId)
-    if (!useSavedSpacesStore.getState().expandedProjectIds.includes(target.projectId)) useSavedSpacesStore.getState().toggleExpandedProject(target.projectId)
+    if (useSavedSpacesStore.getState().activeProjectId !== target.projectId)
+      useSavedSpacesStore.getState().setActiveProject(target.projectId)
+    if (
+      !useSavedSpacesStore
+        .getState()
+        .expandedProjectIds.includes(target.projectId)
+    )
+      useSavedSpacesStore.getState().toggleExpandedProject(target.projectId)
   }
   const ui = useUIStore.getState()
   if (target.categoryId) {
@@ -46,11 +53,18 @@ export async function openInFlexTab(target: RevealTarget): Promise<void> {
   const page = chrome.runtime.getURL("newtab.html")
   // Matched by address, not a query pattern: chrome:// isn't a valid pattern,
   // and the new tab override shows as chrome://newtab/.
-  const tabs = await chrome.tabs.query({ currentWindow: true }).catch(() => [] as chrome.tabs.Tab[])
-  const open = tabs.filter((t) => t.id !== undefined && (t.url?.startsWith(page) || t.url?.startsWith("chrome://newtab")))
-  const used = (t: chrome.tabs.Tab) => (t as { lastAccessed?: number }).lastAccessed ?? 0
+  const tabs = await chrome.tabs
+    .query({ currentWindow: true })
+    .catch(() => [] as chrome.tabs.Tab[])
+  const open = tabs.filter(
+    (t) =>
+      t.id !== undefined &&
+      (t.url?.startsWith(page) || t.url?.startsWith("chrome://newtab"))
+  )
+  const used = (t: chrome.tabs.Tab) =>
+    (t as { lastAccessed?: number }).lastAccessed ?? 0
   const best = open.sort((a, b) => used(b) - used(a))[0]
-  const tab = best ?? await chrome.tabs.create({ url: page, active: false })
+  const tab = best ?? (await chrome.tabs.create({ url: page, active: false }))
   if (tab.id === undefined) return
   const request: RevealRequest = { tabId: tab.id, target, at: Date.now() }
   await chrome.storage.session.set({ [REVEAL_REQUEST_KEY]: request })
@@ -58,9 +72,18 @@ export async function openInFlexTab(target: RevealTarget): Promise<void> {
 }
 
 /** Reveal the request meant for this tab, if there is a fresh one, and clear it. */
-export async function takeRevealRequest(myTabId: number | undefined, request: unknown): Promise<boolean> {
+export async function takeRevealRequest(
+  myTabId: number | undefined,
+  request: unknown
+): Promise<boolean> {
   const r = request as RevealRequest | undefined
-  if (myTabId === undefined || !r || r.tabId !== myTabId || Date.now() - r.at > REVEAL_REQUEST_TTL_MS) return false
+  if (
+    myTabId === undefined ||
+    !r ||
+    r.tabId !== myTabId ||
+    Date.now() - r.at > REVEAL_REQUEST_TTL_MS
+  )
+    return false
   await chrome.storage.session.remove(REVEAL_REQUEST_KEY)
   revealInWorkspace(r.target)
   return true

@@ -4,17 +4,19 @@
 if a component outside `ui/` builds a modal from the raw dialog primitives. The narrow-screen drawer
 is exempt: it is a side sheet, not a modal.
 
-Sources: Atlassian *Modal dialog*, Primer (GitHub) *Dialog*, Carbon (IBM) *Modal*, and the W3C APG
-*Dialog (Modal)* pattern. Where they disagree, the choice is stated.
+Sources: Atlassian _Modal dialog_, Primer (GitHub) _Dialog_, Carbon (IBM) _Modal_, and the W3C APG
+_Dialog (Modal)_ pattern. Where they disagree, the choice is stated.
 
 ## 1. When to use a modal
 
 Use one for a short task that blocks the current flow:
+
 - a decision with consequences (delete, sign out, restore, replace);
 - a small form (name and destination);
 - a choice the app cannot make for the person (sync conflicts).
 
 Do not use one for:
+
 - something an Undo toast already covers;
 - non-critical information (use a toast or an inline note);
 - anything that needs a whole page.
@@ -23,13 +25,13 @@ A modal never opens another modal (Atlassian).
 
 ## 2. Two kinds, one family
 
-| | **Dialog** (`role="dialog"`) | **Alert** (`role="alertdialog"`) |
-|---|---|---|
-| For | tasks, forms, previews, passive info | confirming a consequential action, a forced decision |
-| Close X | yes, top right | no (W3C: the Cancel button is the close control) |
-| Esc | closes (= Cancel) | closes (= Cancel) |
-| Click outside | closes, **unless a field was edited** (Primer) | never closes |
-| Cancel in footer | when the dialog has a primary action | always, except the forced decision below |
+|                  | **Dialog** (`role="dialog"`)                   | **Alert** (`role="alertdialog"`)                     |
+| ---------------- | ---------------------------------------------- | ---------------------------------------------------- |
+| For              | tasks, forms, previews, passive info           | confirming a consequential action, a forced decision |
+| Close X          | yes, top right                                 | no (W3C: the Cancel button is the close control)     |
+| Esc              | closes (= Cancel)                              | closes (= Cancel)                                    |
+| Click outside    | closes, **unless a field was edited** (Primer) | never closes                                         |
+| Cancel in footer | when the dialog has a primary action           | always, except the forced decision below             |
 
 **Forced decision.** The sign-in sync choice and merge conflicts cannot simply be cancelled. Merge
 conflicts still get a non-destructive way out ("Pause sync and decide later": sync stays paused), so
@@ -62,10 +64,10 @@ Both kinds share everything else in this document: anatomy, sizes, spacing, type
 
 ## 4. Sizes
 
-| Size | Width | Use |
-|---|---|---|
-| **S** | 400px | confirmations, acknowledgements |
-| **M** | 480px | forms, choices with option cards |
+| Size  | Width | Use                                                     |
+| ----- | ----- | ------------------------------------------------------- |
+| **S** | 400px | confirmations, acknowledgements                         |
+| **M** | 480px | forms, choices with option cards                        |
 | **L** | 720px | side-by-side comparisons (sync choice, merge conflicts) |
 
 - Max height is 85vh. Past that, the body scrolls.
@@ -75,29 +77,29 @@ Both kinds share everything else in this document: anatomy, sizes, spacing, type
 
 ## 5. Spacing (one rhythm)
 
-| Where | Value |
-|---|---|
-| Padding (all sides, header and footer included) | 20px |
-| Title → description | 6px |
-| Header → body, body → footer | 16px (20px each side of a divider when one shows) |
-| Between groups in the body | 16px |
-| Inside a group (option → option, description → options) | 8px |
-| Field label → control | 6px |
-| Between footer buttons | 8px |
-| Close X | 28px target, top 14px, right 14px, vertically centred on the title's first line; the title reserves 32px on the right |
+| Where                                                   | Value                                                                                                                 |
+| ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Padding (all sides, header and footer included)         | 20px                                                                                                                  |
+| Title → description                                     | 6px                                                                                                                   |
+| Header → body, body → footer                            | 16px (20px each side of a divider when one shows)                                                                     |
+| Between groups in the body                              | 16px                                                                                                                  |
+| Inside a group (option → option, description → options) | 8px                                                                                                                   |
+| Field label → control                                   | 6px                                                                                                                   |
+| Between footer buttons                                  | 8px                                                                                                                   |
+| Close X                                                 | 28px target, top 14px, right 14px, vertically centred on the title's first line; the title reserves 32px on the right |
 
 Call sites pass **no spacing classes**. The primitive owns them.
 
 ## 6. Type
 
-| Element | Style |
-|---|---|
-| Title | 16px / 600, `text-fg`, sentence case |
-| Description, body text | 14px / 400, `text-fg-muted` |
-| Field label | the existing `<Label>` (11px caption), for fields only |
+| Element                                  | Style                                                                                                                                                          |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Title                                    | 16px / 600, `text-fg`, sentence case                                                                                                                           |
+| Description, body text                   | 14px / 400, `text-fg-muted`                                                                                                                                    |
+| Field label                              | the existing `<Label>` (11px caption), for fields only                                                                                                         |
 | Option text (radio, switch, option card) | 14px / 400 `text-fg`. A short count goes on the same line after a middle dot ("This window · 1 tab"); a sentence-long hint goes below at 12px `text-fg-subtle` |
-| Note or warning | the existing `role="note"` box, 12px |
-| Footer status | 12px `text-fg-subtle` |
+| Note or warning                          | the existing `role="note"` box, 12px                                                                                                                           |
+| Footer status                            | 12px `text-fg-subtle`                                                                                                                                          |
 
 There is one title size for both kinds. `<Label>` is never used as option text.
 
@@ -125,6 +127,7 @@ There is one title size for both kinds. `<Label>` is never used as option text.
 - The footer never stacks vertically. If it overflows, buttons wrap with the primary last.
 
 **Labels.**
+
 - The primary is a verb plus an object that repeats the title: "Delete group", "Save 3 tabs",
   "Restore version", "Replace workspace" (Atlassian, Carbon).
 - Never use "Apply", "OK", "Yes" or "Done". "Got it" is allowed only on an acknowledgement with no
@@ -136,12 +139,14 @@ There is one title size for both kinds. `<Label>` is never used as option text.
 ## 8. Focus and keyboard
 
 Focus on open, first rule that applies:
+
 1. The first text field, or the selected radio of the first option group.
 2. **Cancel**, when the primary deletes, removes or replaces data, including Import with Replace
    selected and Restore from a preview (W3C: least destructive for irreversible steps).
 3. Otherwise the primary.
 
 Rules for every modal:
+
 - Focus never starts outside the modal.
 - Tab is trapped inside.
 - Esc runs Cancel.

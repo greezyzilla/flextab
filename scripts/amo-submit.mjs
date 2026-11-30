@@ -41,17 +41,35 @@ export function sourceArchiveArgs(tag, out) {
 }
 
 /** `web-ext sign` arguments for the listed channel, with the source and the license attached; it does not wait for the review. */
-export function signArgs({ sourceDir, sourceArchive, artifactsDir, metadataFile }) {
-  return ["sign", "--channel=listed", `--source-dir=${sourceDir}`, `--upload-source-code=${sourceArchive}`, `--amo-metadata=${metadataFile}`, `--artifacts-dir=${artifactsDir}`, "--approval-timeout=0"]
+export function signArgs({
+  sourceDir,
+  sourceArchive,
+  artifactsDir,
+  metadataFile
+}) {
+  return [
+    "sign",
+    "--channel=listed",
+    `--source-dir=${sourceDir}`,
+    `--upload-source-code=${sourceArchive}`,
+    `--amo-metadata=${metadataFile}`,
+    `--artifacts-dir=${artifactsDir}`,
+    "--approval-timeout=0"
+  ]
 }
 
 /** The keys reach web-ext through its own environment variables, never the command line. */
 export function signEnv(env) {
-  return { ...env, WEB_EXT_API_KEY: env.AMO_JWT_ISSUER, WEB_EXT_API_SECRET: env.AMO_JWT_SECRET }
+  return {
+    ...env,
+    WEB_EXT_API_KEY: env.AMO_JWT_ISSUER,
+    WEB_EXT_API_SECRET: env.AMO_JWT_SECRET
+  }
 }
 
 function main() {
-  const arg = (name) => process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3)
+  const arg = (name) =>
+    process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3)
   const tag = arg("tag")
   const sourceDir = resolve(arg("source-dir") ?? "build/firefox-mv3-prod")
   if (!tag) {
@@ -66,12 +84,20 @@ function main() {
   const work = mkdtempSync(join(tmpdir(), "flextab-amo-"))
   try {
     const sourceArchive = join(work, `flextab-source-${tag}.zip`)
-    execFileSync("git", sourceArchiveArgs(tag, sourceArchive), { stdio: "inherit" })
+    execFileSync("git", sourceArchiveArgs(tag, sourceArchive), {
+      stdio: "inherit"
+    })
     const artifactsDir = join(work, "artifacts")
     const metadataFile = join(work, "amo-metadata.json")
     writeFileSync(metadataFile, JSON.stringify(amoMetadata()))
-    execFileSync(WEB_EXT, signArgs({ sourceDir, sourceArchive, artifactsDir, metadataFile }), { stdio: "inherit", env: signEnv(process.env) })
-    console.log(`Submitted ${tag} to AMO as a listed version, with its source. Review happens on AMO.`)
+    execFileSync(
+      WEB_EXT,
+      signArgs({ sourceDir, sourceArchive, artifactsDir, metadataFile }),
+      { stdio: "inherit", env: signEnv(process.env) }
+    )
+    console.log(
+      `Submitted ${tag} to AMO as a listed version, with its source. Review happens on AMO.`
+    )
   } catch (err) {
     console.error(`✖ AMO submission failed: ${err.message}`)
     process.exit(1)

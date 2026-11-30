@@ -1,6 +1,6 @@
-import { isFirefox } from "~src/lib/browserKind";
+import { isFirefox } from "~src/lib/browserKind"
 
-const FAVICON_SIZE = 16;
+const FAVICON_SIZE = 16
 
 /**
  * Shrink a tab's favicon to a small webp data URL so it syncs cheaply and shows
@@ -12,11 +12,17 @@ const FAVICON_SIZE = 16;
  * because tabs can be captured from both. Without a page URL, or if
  * anything fails, the original favicon URL is kept as it is, never fetched.
  */
-export function faviconToDataUrl(favIconUrl: string, pageUrl?: string): Promise<string> {
-  if (!favIconUrl || favIconUrl.startsWith('data:')) return Promise.resolve(favIconUrl || '');
-  const source = chromeFaviconUrl(pageUrl);
-  if (!source) return Promise.resolve(favIconUrl);
-  return typeof Image === 'undefined' ? workerFaviconToDataUrl(source, favIconUrl) : pageFaviconToDataUrl(source, favIconUrl);
+export function faviconToDataUrl(
+  favIconUrl: string,
+  pageUrl?: string
+): Promise<string> {
+  if (!favIconUrl || favIconUrl.startsWith("data:"))
+    return Promise.resolve(favIconUrl || "")
+  const source = chromeFaviconUrl(pageUrl)
+  if (!source) return Promise.resolve(favIconUrl)
+  return typeof Image === "undefined"
+    ? workerFaviconToDataUrl(source, favIconUrl)
+    : pageFaviconToDataUrl(source, favIconUrl)
 }
 
 /**
@@ -25,48 +31,61 @@ export function faviconToDataUrl(favIconUrl: string, pageUrl?: string): Promise<
  * it already gives a tab's favicon as a data URL.
  */
 export function chromeFaviconUrl(pageUrl: string | undefined): string | null {
-  if (!pageUrl || isFirefox()) return null;
+  if (!pageUrl || isFirefox()) return null
   try {
-    const { protocol } = new URL(pageUrl);
-    if (protocol !== 'http:' && protocol !== 'https:') return null;
-    const url = new URL(chrome.runtime.getURL('_favicon/'));
-    url.searchParams.set('pageUrl', pageUrl);
-    url.searchParams.set('size', String(FAVICON_SIZE * 2));
-    return url.toString();
+    const { protocol } = new URL(pageUrl)
+    if (protocol !== "http:" && protocol !== "https:") return null
+    const url = new URL(chrome.runtime.getURL("_favicon/"))
+    url.searchParams.set("pageUrl", pageUrl)
+    url.searchParams.set("size", String(FAVICON_SIZE * 2))
+    return url.toString()
   } catch (_) {
-    return null;
+    return null
   }
 }
 
-function pageFaviconToDataUrl(source: string, fallback: string): Promise<string> {
+function pageFaviconToDataUrl(
+  source: string,
+  fallback: string
+): Promise<string> {
   return new Promise((resolve) => {
-    const img = new Image();
+    const img = new Image()
     img.onload = () => {
-      const canvas = document.createElement('canvas');
-      canvas.width = FAVICON_SIZE;
-      canvas.height = FAVICON_SIZE;
-      canvas.getContext('2d')!.drawImage(img, 0, 0, FAVICON_SIZE, FAVICON_SIZE);
-      try { resolve(canvas.toDataURL('image/webp', 0.8)); } catch (_) { resolve(fallback); }
-    };
-    img.onerror = () => resolve(fallback);
-    img.src = source;
-  });
+      const canvas = document.createElement("canvas")
+      canvas.width = FAVICON_SIZE
+      canvas.height = FAVICON_SIZE
+      canvas.getContext("2d")!.drawImage(img, 0, 0, FAVICON_SIZE, FAVICON_SIZE)
+      try {
+        resolve(canvas.toDataURL("image/webp", 0.8))
+      } catch (_) {
+        resolve(fallback)
+      }
+    }
+    img.onerror = () => resolve(fallback)
+    img.src = source
+  })
 }
 
-async function workerFaviconToDataUrl(source: string, fallback: string): Promise<string> {
+async function workerFaviconToDataUrl(
+  source: string,
+  fallback: string
+): Promise<string> {
   try {
-    const response = await fetch(source);
-    if (!response.ok) return fallback;
-    const bitmap = await createImageBitmap(await response.blob());
-    const canvas = new OffscreenCanvas(FAVICON_SIZE, FAVICON_SIZE);
-    canvas.getContext('2d')!.drawImage(bitmap, 0, 0, FAVICON_SIZE, FAVICON_SIZE);
-    bitmap.close();
-    const blob = await canvas.convertToBlob({ type: 'image/webp', quality: 0.8 });
-    const bytes = new Uint8Array(await blob.arrayBuffer());
-    let binary = '';
-    for (const b of bytes) binary += String.fromCharCode(b);
-    return `data:${blob.type};base64,${btoa(binary)}`;
+    const response = await fetch(source)
+    if (!response.ok) return fallback
+    const bitmap = await createImageBitmap(await response.blob())
+    const canvas = new OffscreenCanvas(FAVICON_SIZE, FAVICON_SIZE)
+    canvas.getContext("2d")!.drawImage(bitmap, 0, 0, FAVICON_SIZE, FAVICON_SIZE)
+    bitmap.close()
+    const blob = await canvas.convertToBlob({
+      type: "image/webp",
+      quality: 0.8
+    })
+    const bytes = new Uint8Array(await blob.arrayBuffer())
+    let binary = ""
+    for (const b of bytes) binary += String.fromCharCode(b)
+    return `data:${blob.type};base64,${btoa(binary)}`
   } catch (_) {
-    return fallback;
+    return fallback
   }
 }

@@ -9,13 +9,29 @@
 export const KEPT_ON_SIGNOUT_KEY = "flextab_kept_on_signout"
 
 export async function markKeptOnSignOut(): Promise<void> {
-  try { await chrome.storage.local.set({ [KEPT_ON_SIGNOUT_KEY]: true }) } catch (_) { /* ok */ }
+  try {
+    await chrome.storage.local.set({ [KEPT_ON_SIGNOUT_KEY]: true })
+  } catch (_) {
+    /* ok */
+  }
 }
 
 export async function loadKeptOnSignOut(): Promise<boolean> {
-  try { return (await chrome.storage.local.get(KEPT_ON_SIGNOUT_KEY))[KEPT_ON_SIGNOUT_KEY] === true } catch (_) { return false }
+  try {
+    return (
+      (await chrome.storage.local.get(KEPT_ON_SIGNOUT_KEY))[
+        KEPT_ON_SIGNOUT_KEY
+      ] === true
+    )
+  } catch (_) {
+    return false
+  }
 }
 
 export async function clearKeptOnSignOut(): Promise<void> {
-  try { await chrome.storage.local.remove(KEPT_ON_SIGNOUT_KEY) } catch (_) { /* ok */ }
+  try {
+    await chrome.storage.local.remove(KEPT_ON_SIGNOUT_KEY)
+  } catch (_) {
+    /* ok */
+  }
 }

@@ -1,0 +1,8 @@
+# Written by tools, not by hand: formatting them would fight the writer.
+CHANGELOG.md
+permissions.lock.json
+src/test/fixtures/
+
+# popup.html holds PopupSkeleton's rendered markup byte for byte
+# (src/boot/templates.test.ts); newtab.html keeps the same shape.
+*.html

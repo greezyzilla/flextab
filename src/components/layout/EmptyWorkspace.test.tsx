@@ -1,15 +1,22 @@
-import { beforeEach, describe, expect, it } from "vitest"
 import { render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import { EmptyWorkspace, RING, STARTERS, ringOpacity } from "./EmptyWorkspace"
+import { beforeEach, describe, expect, it } from "vitest"
+
 import { SPACE_COLORS } from "~src/components/settings/SpacesTab"
-import { useSavedSpacesStore } from "~src/store/useSavedSpacesStore"
 import * as yjs from "~src/lib/yjsDoc"
+import { useSavedSpacesStore } from "~src/store/useSavedSpacesStore"
+
+import { EmptyWorkspace, RING, ringOpacity, STARTERS } from "./EmptyWorkspace"
 
 beforeEach(async () => {
   await yjs.clearState()
   yjs.setSpaces([])
-  useSavedSpacesStore.setState({ savedSpaces: [], activeSpaceId: null, activeProjectId: null, activeCategoryId: null })
+  useSavedSpacesStore.setState({
+    savedSpaces: [],
+    activeSpaceId: null,
+    activeProjectId: null,
+    activeCategoryId: null
+  })
 })
 
 const setup = (request = 0) => {
@@ -26,7 +33,12 @@ describe("clean slate", () => {
     await user.click(screen.getByRole("button", { name: "Study" }))
     const [space] = yjs.getSpaces()
     expect(space).toMatchObject({ name: "Study", color: "#22c55e" })
-    expect(space.projects[0]).toMatchObject({ name: "General", categories: [expect.objectContaining({ name: "Uncategorized", groups: [] })] })
+    expect(space.projects[0]).toMatchObject({
+      name: "General",
+      categories: [
+        expect.objectContaining({ name: "Uncategorized", groups: [] })
+      ]
+    })
     expect(state().activeSpaceId).toBe(space.id)
     expect(state().activeCategoryId).toBe(space.projects[0].categories[0].id)
   })
@@ -39,7 +51,9 @@ describe("clean slate", () => {
     expect(yjs.getSpaces()).toHaveLength(0)
     await user.keyboard("  Atelier  ")
     await user.click(screen.getByRole("button", { name: "Create" }))
-    expect(yjs.getSpaces()).toEqual([expect.objectContaining({ name: "Atelier" })])
+    expect(yjs.getSpaces()).toEqual([
+      expect.objectContaining({ name: "Atelier" })
+    ])
     expect("color" in yjs.getSpaces()[0]).toBe(false)
   })
 
@@ -49,7 +63,10 @@ describe("clean slate", () => {
     await user.keyboard("Draft{Escape}")
     expect(field()).toHaveValue("")
     expect(yjs.getSpaces()).toHaveLength(0)
-    expect(field()).toHaveAttribute("aria-description", "Enter to create, Escape to cancel")
+    expect(field()).toHaveAttribute(
+      "aria-description",
+      "Enter to create, Escape to cancel"
+    )
   })
 
   it("focuses the field only when Alt+N asked for it", () => {
@@ -66,7 +83,14 @@ describe("clean slate", () => {
     expect(layer).toHaveAttribute("inert")
     const spans = Array.from(layer.children) as HTMLElement[]
     expect(spans).toHaveLength(RING.length)
-    expect(spans.filter(s => s.className.includes("max-xl:hidden")).map(s => s.textContent)).toEqual([expect.stringContaining("Sprint board"), expect.stringContaining("Q4 planning")])
+    expect(
+      spans
+        .filter((s) => s.className.includes("max-xl:hidden"))
+        .map((s) => s.textContent)
+    ).toEqual([
+      expect.stringContaining("Sprint board"),
+      expect.stringContaining("Q4 planning")
+    ])
     expect(screen.queryByRole("button", { name: /Pull request/ })).toBeNull()
   })
 
@@ -74,7 +98,10 @@ describe("clean slate", () => {
     expect(ringOpacity({ left: 42, top: 48 })).toBe(1)
     expect(ringOpacity({ left: 92, top: 98 })).toBe(0.3)
     const values = RING.map(ringOpacity)
-    for (const v of values) { expect(v).toBeGreaterThanOrEqual(0.3); expect(v).toBeLessThanOrEqual(1) }
+    for (const v of values) {
+      expect(v).toBeGreaterThanOrEqual(0.3)
+      expect(v).toBeLessThanOrEqual(1)
+    }
     expect(ringOpacity(RING[0])).toBeLessThan(ringOpacity(RING[6]))
   })
 })

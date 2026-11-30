@@ -1,3 +1,3 @@
-export * from './tab';
-export * from './window';
-export * from './favicon';
+export * from "./tab"
+export * from "./window"
+export * from "./favicon"

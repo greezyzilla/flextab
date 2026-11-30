@@ -35,33 +35,62 @@ export function clientChannel(): string {
 }
 
 export function clientHeaders(): Record<string, string> {
-  return { "X-Client-Version": clientVersion(), "X-Client-Channel": clientChannel() }
+  return {
+    "X-Client-Version": clientVersion(),
+    "X-Client-Channel": clientChannel()
+  }
 }
 
 /** The same identity as query parameters, for the WebSocket URL. */
 export function clientQuery(): string {
-  return new URLSearchParams({ client_version: clientVersion(), client_channel: clientChannel() }).toString()
+  return new URLSearchParams({
+    client_version: clientVersion(),
+    client_channel: clientChannel()
+  }).toString()
 }
 
 /** Records that the server refused this version. Safe to call from any context. */
-export async function markClientTooOld(minVersion: string | undefined): Promise<void> {
+export async function markClientTooOld(
+  minVersion: string | undefined
+): Promise<void> {
   try {
-    await chrome.storage.local.set({ [UPDATE_REQUIRED_KEY]: { minVersion: minVersion ?? null, at: Date.now() } })
-  } catch (_) { /* no extension context */ }
+    await chrome.storage.local.set({
+      [UPDATE_REQUIRED_KEY]: { minVersion: minVersion ?? null, at: Date.now() }
+    })
+  } catch (_) {
+    /* no extension context */
+  }
 }
 
 /** The caller's headers plus the client's identity, kept as a plain object as callers pass them. */
-function withClientHeaders(headers: HeadersInit | undefined): Record<string, string> {
-  const own = headers instanceof Headers || Array.isArray(headers) ? Object.fromEntries(new Headers(headers)) : { ...(headers ?? {}) }
+function withClientHeaders(
+  headers: HeadersInit | undefined
+): Record<string, string> {
+  const own =
+    headers instanceof Headers || Array.isArray(headers)
+      ? Object.fromEntries(new Headers(headers))
+      : { ...(headers ?? {}) }
   return { ...own, ...clientHeaders() }
 }
 
 /** fetch, with the client's identity added and a too-old answer recorded. */
-export async function http(url: string, init: RequestInit = {}): Promise<Response> {
-  const res = await fetch(url, { ...init, headers: withClientHeaders(init.headers) })
+export async function http(
+  url: string,
+  init: RequestInit = {}
+): Promise<Response> {
+  const res = await fetch(url, {
+    ...init,
+    headers: withClientHeaders(init.headers)
+  })
   if (res.status === 426) {
-    const body = await res.clone().json().catch(() => null) as { code?: unknown; min_version?: unknown } | null
-    if (body?.code === CLIENT_TOO_OLD) await markClientTooOld(typeof body.min_version === "string" ? body.min_version : undefined)
+    const body = (await res
+      .clone()
+      .json()
+      .catch(() => null)) as { code?: unknown; min_version?: unknown } | null
+    if (body?.code === CLIENT_TOO_OLD)
+      await markClientTooOld(
+        typeof body.min_version === "string" ? body.min_version : undefined
+      )
   }
   return res
 }

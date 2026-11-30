@@ -1,8 +1,6 @@
 module.exports = {
   darkMode: ["class"],
-  content: [
-    "./src/**/*.{js,jsx,ts,tsx}",
-  ],
+  content: ["./src/**/*.{js,jsx,ts,tsx}"],
   theme: {
     extend: {
       // Type tokens: a size with its own line height, named by role, so no text
@@ -15,28 +13,28 @@ module.exports = {
         "popup-meta": ["13px", "18px"], // the popup's secondary lines
         popup: ["15px", "22px"], // the popup's body: rows, fields, chips
         "popup-title": ["19px", "24px"], // the popup's page sentence
-        display: ["3.25rem", "1.02"], // the empty workspace's headline
+        display: ["3.25rem", "1.02"] // the empty workspace's headline
       },
       // One-off geometry with a name.
       screens: {
-        preview: "1440px", // Settings shows the Appearance previewer beside the controls from here
+        preview: "1440px" // Settings shows the Appearance previewer beside the controls from here
       },
       minHeight: {
-        "group-head": "26px", // a group's header row, and the new-group row that takes its place
+        "group-head": "26px" // a group's header row, and the new-group row that takes its place
       },
       maxHeight: {
-        "popup-list": "216px", // the popup picker's list
+        "popup-list": "216px" // the popup picker's list
       },
       boxShadow: {
-        float: "0 14px 30px -16px rgba(0,0,0,0.55)", // the empty workspace's floating tabs
+        float: "0 14px 30px -16px rgba(0,0,0,0.55)" // the empty workspace's floating tabs
       },
       backdropBlur: {
-        overlay: "2px", // behind a drawer
+        overlay: "2px" // behind a drawer
       },
       fontFamily: {
         // Routed through a CSS var so the Appearance "Font" setting can swap it
         // globally. Default (Inter stack) lives in style.css :root.
-        sans: ['var(--font-sans)'],
+        sans: ["var(--font-sans)"]
       },
       borderRadius: {
         lg: "var(--radius)",
@@ -51,7 +49,7 @@ module.exports = {
         // (it never sets --radius). Keep these names in src/lib/utils.ts (tailwind-merge) too.
         popup: "14px", // its boxes: Steps, the picker, the place card, the panel field
         "popup-tile": "13px", // the 44px page icon tile
-        "popup-item": "10px", // chips, create slots and rows inside a box
+        "popup-item": "10px" // chips, create slots and rows inside a box
       },
       colors: {
         // shadcn semantic tokens — all derive from the live --hue / --color-black-*
@@ -64,16 +62,25 @@ module.exports = {
         background: "var(--color-black-900)",
         foreground: "hsl(var(--ink) / 0.92)",
         primary: { DEFAULT: "var(--accent)", foreground: "hsl(0 0% 100%)" },
-        secondary: { DEFAULT: "var(--color-black-800)", foreground: "hsl(var(--ink) / 0.88)" },
-        destructive: { DEFAULT: "hsl(0 72% 51% / <alpha-value>)", foreground: "hsl(0 0% 100%)" },
-        muted: { DEFAULT: "var(--color-black-800)", foreground: "var(--text-tertiary)" },
+        secondary: {
+          DEFAULT: "var(--color-black-800)",
+          foreground: "hsl(var(--ink) / 0.88)"
+        },
+        destructive: {
+          DEFAULT: "hsl(0 72% 51% / <alpha-value>)",
+          foreground: "hsl(0 0% 100%)"
+        },
+        muted: {
+          DEFAULT: "var(--color-black-800)",
+          foreground: "var(--text-tertiary)"
+        },
         // Text tiers (style.css): text-fg / -muted / -subtle / -disabled.
         fg: {
           DEFAULT: "var(--text-primary)",
           muted: "var(--text-secondary)",
           subtle: "var(--text-tertiary)",
           disabled: "var(--text-disabled)",
-          accent: "var(--accent-text)",
+          accent: "var(--accent-text)"
         },
         control: "var(--border-control)",
         // Ink: the colour that contrasts with the surfaces (white on dark,
@@ -86,29 +93,44 @@ module.exports = {
         // Hairline between panels and sections.
         line: "var(--color-line)",
         // Status text. Each theme picks shades that read on its own surfaces.
-        danger: { DEFAULT: "rgb(var(--danger) / <alpha-value>)", strong: "rgb(var(--danger-strong) / <alpha-value>)" },
-        warning: { DEFAULT: "rgb(var(--warning) / <alpha-value>)", body: "rgb(var(--warning-body) / <alpha-value>)" },
+        danger: {
+          DEFAULT: "rgb(var(--danger) / <alpha-value>)",
+          strong: "rgb(var(--danger-strong) / <alpha-value>)"
+        },
+        warning: {
+          DEFAULT: "rgb(var(--warning) / <alpha-value>)",
+          body: "rgb(var(--warning-body) / <alpha-value>)"
+        },
         success: "rgb(var(--success) / <alpha-value>)",
         caution: "rgb(var(--caution) / <alpha-value>)",
         // item-hover surface — lighter than the menu bg so hover reads
-        accent: { DEFAULT: "var(--color-black-700)", foreground: "hsl(var(--ink) / 0.92)" },
+        accent: {
+          DEFAULT: "var(--color-black-700)",
+          foreground: "hsl(var(--ink) / 0.92)"
+        },
         // elevated surfaces (menus/dropdowns/tooltips) — LIGHTER than the page base
-        popover: { DEFAULT: "var(--color-black-800)", foreground: "hsl(var(--ink) / 0.92)" },
-        card: { DEFAULT: "var(--color-black-800)", foreground: "hsl(var(--ink) / 0.92)" },
-        'black-50': 'var(--color-black-50)',
-        'black-100': 'var(--color-black-100)',
-        'black-200': 'var(--color-black-200)',
-        'black-300': 'var(--color-black-300)',
-        'black-400': 'var(--color-black-400)',
-        'black-500': 'var(--color-black-500)',
-        'black-600': 'var(--color-black-600)',
-        'black-700': 'var(--color-black-700)',
-        'black-800': 'var(--color-black-800)',
-        'black-900': 'var(--color-black-900)',
-        'black-950': 'var(--color-black-950)',
-        'black': 'var(--color-black)',
-      },
-    },
+        popover: {
+          DEFAULT: "var(--color-black-800)",
+          foreground: "hsl(var(--ink) / 0.92)"
+        },
+        card: {
+          DEFAULT: "var(--color-black-800)",
+          foreground: "hsl(var(--ink) / 0.92)"
+        },
+        "black-50": "var(--color-black-50)",
+        "black-100": "var(--color-black-100)",
+        "black-200": "var(--color-black-200)",
+        "black-300": "var(--color-black-300)",
+        "black-400": "var(--color-black-400)",
+        "black-500": "var(--color-black-500)",
+        "black-600": "var(--color-black-600)",
+        "black-700": "var(--color-black-700)",
+        "black-800": "var(--color-black-800)",
+        "black-900": "var(--color-black-900)",
+        "black-950": "var(--color-black-950)",
+        black: "var(--color-black)"
+      }
+    }
   },
-  plugins: [require("tailwindcss-animate")],
+  plugins: [require("tailwindcss-animate")]
 }

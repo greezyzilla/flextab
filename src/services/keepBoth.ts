@@ -6,7 +6,9 @@
 // It runs after merge3 on its result; merge3 itself never changes.
 
 import { v7 as uuidv7 } from "uuid"
+
 import type { SavedGroup, SavedSpace, SavedTab } from "~src/types"
+
 import type { Conflict } from "./spacesMerge3"
 
 /** Only an address conflict on a tab can keep both versions. */
@@ -15,7 +17,8 @@ export function canKeepBoth(c: Conflict, level: string): boolean {
 }
 
 function* groupsOf(spaces: SavedSpace[]): Generator<SavedGroup> {
-  for (const s of spaces) for (const p of s.projects) for (const c of p.categories) yield* c.groups
+  for (const s of spaces)
+    for (const p of s.projects) for (const c of p.categories) yield* c.groups
 }
 
 function findTab(spaces: SavedSpace[], id: string): SavedTab | undefined {
@@ -31,7 +34,12 @@ function findTab(spaces: SavedSpace[], id: string): SavedTab | undefined {
  * `merged` must come from merge3 with those conflicts resolved to "local".
  * Returns a new tree; the input is not changed.
  */
-export function addAccountCopies(merged: SavedSpace[], server: SavedSpace[], conflicts: Conflict[], newId: () => string = uuidv7): SavedSpace[] {
+export function addAccountCopies(
+  merged: SavedSpace[],
+  server: SavedSpace[],
+  conflicts: Conflict[],
+  newId: () => string = uuidv7
+): SavedSpace[] {
   if (conflicts.length === 0) return merged
   const out: SavedSpace[] = JSON.parse(JSON.stringify(merged))
   for (const c of conflicts) {

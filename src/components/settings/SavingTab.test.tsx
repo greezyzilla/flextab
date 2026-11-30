@@ -1,17 +1,28 @@
-import { beforeEach, describe, expect, it, vi } from "vitest"
 import { render as rtlRender, screen, waitFor } from "@testing-library/react"
-import { TooltipProvider as TestTooltipProvider } from "~src/components/ui/tooltip"
-// Settings rows can carry an info tooltip; the app renders them under its root TooltipProvider.
-const render = (ui: Parameters<typeof rtlRender>[0], options?: Parameters<typeof rtlRender>[1]) => rtlRender(ui, { wrapper: TestTooltipProvider, ...options })
-
 import userEvent from "@testing-library/user-event"
+import { beforeEach, describe, expect, it, vi } from "vitest"
+
+import { TooltipProvider as TestTooltipProvider } from "~src/components/ui/tooltip"
+
 import { SavingTab } from "./SavingTab"
+
+// Settings rows can carry an info tooltip; the app renders them under its root TooltipProvider.
+const render = (
+  ui: Parameters<typeof rtlRender>[0],
+  options?: Parameters<typeof rtlRender>[1]
+) => rtlRender(ui, { wrapper: TestTooltipProvider, ...options })
 
 let disk: Record<string, unknown>
 beforeEach(() => {
   disk = { flextab_close_after_save: true }
-  vi.mocked(chrome.storage.local.get).mockImplementation((async (key: string) => (key in disk ? { [key]: disk[key] } : {})) as never)
-  vi.mocked(chrome.storage.local.set).mockImplementation((async (items: Record<string, unknown>) => { Object.assign(disk, items) }) as never)
+  vi.mocked(chrome.storage.local.get).mockImplementation((async (
+    key: string
+  ) => (key in disk ? { [key]: disk[key] } : {})) as never)
+  vi.mocked(chrome.storage.local.set).mockImplementation((async (
+    items: Record<string, unknown>
+  ) => {
+    Object.assign(disk, items)
+  }) as never)
 })
 
 describe("Settings › Saving", () => {
@@ -34,11 +45,19 @@ describe("Settings › Saving", () => {
 
   it("turns Remember where I last saved off, which forgets the list", async () => {
     const user = userEvent.setup()
-    disk.flextab_recent_destinations = [{ spaceId: "s", projectId: "p", categoryId: "c" }]
-    vi.mocked(chrome.storage.local.remove).mockImplementation((async (key: string) => { delete disk[key] }) as never)
+    disk.flextab_recent_destinations = [
+      { spaceId: "s", projectId: "p", categoryId: "c" }
+    ]
+    vi.mocked(chrome.storage.local.remove).mockImplementation((async (
+      key: string
+    ) => {
+      delete disk[key]
+    }) as never)
     render(<SavingTab />)
     expect(screen.getByText("Where saves go")).toBeInTheDocument()
-    const sw = screen.getByRole("switch", { name: "Remember where I last saved" })
+    const sw = screen.getByRole("switch", {
+      name: "Remember where I last saved"
+    })
     await waitFor(() => expect(sw).toBeEnabled())
     expect(sw).toBeChecked()
     await user.click(sw)

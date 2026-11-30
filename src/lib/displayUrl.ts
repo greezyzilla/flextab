@@ -5,7 +5,9 @@
  * (the URL without its http(s):// scheme). A local file splits as "file://"
  * + its path, so its file name stays visible too. Other schemes return null.
  */
-export function splitDisplayUrl(url?: string): { host: string; rest: string } | null {
+export function splitDisplayUrl(
+  url?: string
+): { host: string; rest: string } | null {
   const m = url?.match(/^https?:\/\/([^/?#]+)(.*)$/i)
   if (m) return { host: m[1], rest: m[2] }
   const file = url?.match(/^file:\/\/(\/.*)$/i)
@@ -29,12 +31,19 @@ const CUT_MARGIN = 0.5
  * `rest` unchanged when it fits. `suffixWidth(i)` is the rendered width of
  * `rest.slice(i)`; `ellipsisWidth` the width of "…" in the same font.
  */
-export function fitTail(rest: string, width: number, suffixWidth: (start: number) => number, ellipsisWidth: number): { text: string; cut: boolean } {
+export function fitTail(
+  rest: string,
+  width: number,
+  suffixWidth: (start: number) => number,
+  ellipsisWidth: number
+): { text: string; cut: boolean } {
   if (suffixWidth(0) <= width + FITS_EPSILON) return { text: rest, cut: false }
-  let lo = 0, hi = rest.length // number of trailing characters kept
+  let lo = 0,
+    hi = rest.length // number of trailing characters kept
   while (lo < hi) {
     const mid = Math.ceil((lo + hi) / 2)
-    if (ellipsisWidth + suffixWidth(rest.length - mid) <= width - CUT_MARGIN) lo = mid
+    if (ellipsisWidth + suffixWidth(rest.length - mid) <= width - CUT_MARGIN)
+      lo = mid
     else hi = mid - 1
   }
   return { text: "…" + rest.slice(rest.length - lo), cut: true }
@@ -52,31 +61,50 @@ const isLow = (c: number) => c >= 0xdc00 && c <= 0xdfff
  * ellipsis sits against a word. `rangeWidth(from, to)` is the rendered width of
  * `text.slice(from, to)`; `ellipsisWidth` that of "…".
  */
-export function fitMiddle(text: string, width: number, rangeWidth: (from: number, to: number) => number, ellipsisWidth: number, startShare = 0.5): { text: string; cut: boolean } {
+export function fitMiddle(
+  text: string,
+  width: number,
+  rangeWidth: (from: number, to: number) => number,
+  ellipsisWidth: number,
+  startShare = 0.5
+): { text: string; cut: boolean } {
   const len = text.length
   if (rangeWidth(0, len) <= width + FITS_EPSILON) return { text, cut: false }
   const cutAt = (n: number) => {
     const head = Math.ceil(n * Math.min(1, Math.max(0, startShare)))
-    let a = head, b = len - (n - head)
+    let a = head,
+      b = len - (n - head)
     if (a > 0 && isHigh(text.charCodeAt(a - 1))) a--
     if (b < len && isLow(text.charCodeAt(b))) b++
     return { a, b }
   }
-  const fits = (n: number) => { const { a, b } = cutAt(n); return rangeWidth(0, a) + ellipsisWidth + rangeWidth(b, len) <= width - CUT_MARGIN }
-  let lo = 0, hi = len - 1 // characters kept
+  const fits = (n: number) => {
+    const { a, b } = cutAt(n)
+    return (
+      rangeWidth(0, a) + ellipsisWidth + rangeWidth(b, len) <=
+      width - CUT_MARGIN
+    )
+  }
+  let lo = 0,
+    hi = len - 1 // characters kept
   while (lo < hi) {
     const mid = Math.ceil((lo + hi) / 2)
     if (fits(mid)) lo = mid
     else hi = mid - 1
   }
   const { a, b } = cutAt(lo)
-  return { text: text.slice(0, a).trimEnd() + "…" + text.slice(b).trimStart(), cut: true }
+  return {
+    text: text.slice(0, a).trimEnd() + "…" + text.slice(b).trimStart(),
+    cut: true
+  }
 }
 
 /** True when any `[data-clip]` text inside `el` is cut, by a CSS ellipsis or by `fitTail` (`data-cut`). */
 export function hasClippedText(el: Element | null): boolean {
   if (!el) return false
-  return [...el.querySelectorAll<HTMLElement>("[data-clip]")].some((n) => n.dataset.cut === "true" || n.scrollWidth > n.clientWidth + 1)
+  return [...el.querySelectorAll<HTMLElement>("[data-clip]")].some(
+    (n) => n.dataset.cut === "true" || n.scrollWidth > n.clientWidth + 1
+  )
 }
 
 /** Which part of a link gives way first when it is cut (Settings › Appearance › Link cut). */
@@ -96,17 +124,44 @@ export const SITE_MAX_SHARE = 0.6
  * so a line never shows two "…". `rangeWidth(from, to)` measures
  * `(host + rest).slice(from, to)`. The result's host + rest is what shows.
  */
-export function fitLink(host: string, rest: string, width: number, rangeWidth: (from: number, to: number) => number, ellipsisWidth: number, share: number, scope: LinkCutScope): { host: string; rest: string; cut: boolean } {
-  const full = host + rest, h = host.length
-  if (rangeWidth(0, full.length) <= width + FITS_EPSILON) return { host, rest, cut: false }
-  const hostWidth = rangeWidth(0, h), restWidth = rangeWidth(h, full.length)
+export function fitLink(
+  host: string,
+  rest: string,
+  width: number,
+  rangeWidth: (from: number, to: number) => number,
+  ellipsisWidth: number,
+  share: number,
+  scope: LinkCutScope
+): { host: string; rest: string; cut: boolean } {
+  const full = host + rest,
+    h = host.length
+  if (rangeWidth(0, full.length) <= width + FITS_EPSILON)
+    return { host, rest, cut: false }
+  const hostWidth = rangeWidth(0, h),
+    restWidth = rangeWidth(h, full.length)
   if (scope === "path" && hostWidth <= width * SITE_MAX_SHARE) {
-    const r = fitMiddle(rest, width - hostWidth, (f, t) => rangeWidth(h + f, h + t), ellipsisWidth, share)
+    const r = fitMiddle(
+      rest,
+      width - hostWidth,
+      (f, t) => rangeWidth(h + f, h + t),
+      ellipsisWidth,
+      share
+    )
     return { host, rest: r.text, cut: true }
   }
   if (scope === "site" && restWidth + ellipsisWidth <= width - CUT_MARGIN) {
-    const r = fitMiddle(host, width - restWidth, rangeWidth, ellipsisWidth, share)
+    const r = fitMiddle(
+      host,
+      width - restWidth,
+      rangeWidth,
+      ellipsisWidth,
+      share
+    )
     return { host: r.text, rest, cut: true }
   }
-  return { host: "", rest: fitMiddle(full, width, rangeWidth, ellipsisWidth, share).text, cut: true }
+  return {
+    host: "",
+    rest: fitMiddle(full, width, rangeWidth, ellipsisWidth, share).text,
+    cut: true
+  }
 }

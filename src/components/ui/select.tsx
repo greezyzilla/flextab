@@ -1,10 +1,10 @@
-import * as React from "react"
-import { Icon } from "~src/components/ui/icon"
 import * as SelectPrimitive from "@radix-ui/react-select"
 import { Check, ChevronDown, ChevronUp } from "lucide-react"
+import * as React from "react"
 
-import { cn } from "~src/lib/utils"
+import { Icon } from "~src/components/ui/icon"
 import { toggleVariants } from "~src/components/ui/toggle"
+import { cn } from "~src/lib/utils"
 
 const Select = SelectPrimitive.Root
 
@@ -35,8 +35,7 @@ const SelectTrigger = React.forwardRef<
       "flex w-full justify-between whitespace-nowrap [&>span]:line-clamp-1 data-[state=open]:border-ink/15 data-[state=open]:text-fg-muted",
       className
     )}
-    {...props}
-  >
+    {...props}>
     {children}
     <SelectPrimitive.Icon asChild>
       <Icon icon={ChevronDown} {...chevron} />
@@ -55,8 +54,7 @@ const SelectScrollUpButton = React.forwardRef<
       "flex cursor-default items-center justify-center py-1 text-fg-subtle",
       className
     )}
-    {...props}
-  >
+    {...props}>
     <Icon icon={ChevronUp} {...chevron} />
   </SelectPrimitive.ScrollUpButton>
 ))
@@ -72,15 +70,16 @@ const SelectScrollDownButton = React.forwardRef<
       "flex cursor-default items-center justify-center py-1 text-fg-subtle",
       className
     )}
-    {...props}
-  >
+    {...props}>
     <Icon icon={ChevronDown} {...chevron} />
   </SelectPrimitive.ScrollDownButton>
 ))
 SelectScrollDownButton.displayName =
   SelectPrimitive.ScrollDownButton.displayName
 
-type SelectContentProps = React.ComponentPropsWithoutRef<typeof SelectPrimitive.Content> & {
+type SelectContentProps = React.ComponentPropsWithoutRef<
+  typeof SelectPrimitive.Content
+> & {
   /** Optional portal container (e.g. dialog node) so the menu stays inside the same stacking/pointer island. */
   container?: HTMLElement | null
 }
@@ -103,16 +102,14 @@ const SelectContent = React.forwardRef<
         className
       )}
       position={position}
-      {...props}
-    >
+      {...props}>
       <SelectScrollUpButton />
       <SelectPrimitive.Viewport
         className={cn(
           "p-1 max-h-72 overflow-y-auto",
           // Width comes from the panel (min-w = trigger); do not lock height to trigger (that clipped the list to 1 row)
           position === "popper" && "w-full"
-        )}
-      >
+        )}>
         {children}
       </SelectPrimitive.Viewport>
       <SelectScrollDownButton />
@@ -129,7 +126,10 @@ const SelectLabel = React.forwardRef<
     ref={ref}
     // A group heading reads like the Settings nav's: an 11px caption above its options, quieter than
     // they are, on the options' text edge.
-    className={cn("px-2 pb-1 pt-2 font-sans text-caption font-medium uppercase tracking-wider text-fg-subtle", className)}
+    className={cn(
+      "px-2 pb-1 pt-2 font-sans text-caption font-medium uppercase tracking-wider text-fg-subtle",
+      className
+    )}
     {...props}
   />
 ))
@@ -149,8 +149,7 @@ const SelectItem = React.forwardRef<
       "relative flex w-full cursor-pointer select-none items-center rounded-sm py-1.5 pl-2 pr-8 font-sans text-xs font-medium text-fg-subtle outline-none transition-colors data-[highlighted]:bg-ink/[0.05] data-[highlighted]:text-fg-muted data-[state=checked]:bg-[var(--accent-subtle)] data-[state=checked]:text-fg data-[state=checked]:shadow-[inset_0_0_0_1px_var(--accent)] data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
       className
     )}
-    {...props}
-  >
+    {...props}>
     <span className="absolute right-2 flex h-3.5 w-3.5 items-center justify-center">
       <SelectPrimitive.ItemIndicator>
         <Icon icon={Check} size="sm" />
@@ -183,5 +182,5 @@ export {
   SelectItem,
   SelectSeparator,
   SelectScrollUpButton,
-  SelectScrollDownButton,
+  SelectScrollDownButton
 }

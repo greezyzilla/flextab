@@ -36,8 +36,8 @@ export function patchManifest(manifest, channel) {
     ...manifest,
     content_scripts: (manifest.content_scripts ?? []).map((cs) => ({
       ...cs,
-      matches: (cs.matches ?? []).map((m) => (m === PROD_API_MATCH ? host : m)),
-    })),
+      matches: (cs.matches ?? []).map((m) => (m === PROD_API_MATCH ? host : m))
+    }))
   }
 }
 
@@ -52,10 +52,14 @@ export function resolveChannel(argv, env) {
   const arg = argv.find((a) => a.startsWith("--channel="))
   const channel = arg ? arg.slice("--channel=".length) : env.FLEXTAB_CHANNEL
   if (!channel) {
-    throw new Error(`No release channel set. Pass --channel=stable (or set FLEXTAB_CHANNEL).`)
+    throw new Error(
+      `No release channel set. Pass --channel=stable (or set FLEXTAB_CHANNEL).`
+    )
   }
   if (!CHANNELS.includes(channel)) {
-    throw new Error(`Unknown release channel "${channel}". Use one of: ${CHANNELS.join(", ")}.`)
+    throw new Error(
+      `Unknown release channel "${channel}". Use one of: ${CHANNELS.join(", ")}.`
+    )
   }
   return channel
 }
@@ -68,7 +72,14 @@ export function resolveChannel(argv, env) {
  */
 export function channelPlan(channel) {
   if (channel === "stable") {
-    return { channel, tag: "prod", env: { FLEXTAB_GECKO_ID: GECKO_ID, PLASMO_PUBLIC_FLEXTAB_CHANNEL: "stable" } }
+    return {
+      channel,
+      tag: "prod",
+      env: {
+        FLEXTAB_GECKO_ID: GECKO_ID,
+        PLASMO_PUBLIC_FLEXTAB_CHANNEL: "stable"
+      }
+    }
   }
   if (channel === "dev") {
     return {
@@ -78,8 +89,8 @@ export function channelPlan(channel) {
         FLEXTAB_EXT_NAME: "FlexTab Dev",
         PLASMO_PUBLIC_FLEXTAB_CHANNEL: "dev",
         PLASMO_PUBLIC_API_URL: DEV_API_URL,
-        PLASMO_PUBLIC_API_HOST: `${DEV_API_URL}/*`,
-      },
+        PLASMO_PUBLIC_API_HOST: `${DEV_API_URL}/*`
+      }
     }
   }
   throw new Error(`Unknown release channel "${channel}".`)

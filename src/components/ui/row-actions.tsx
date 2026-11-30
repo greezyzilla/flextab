@@ -1,8 +1,20 @@
-import { Fragment, useRef, useState, type ReactNode } from "react"
-import { Icon } from "~src/components/ui/icon"
 import { MoreHorizontal } from "lucide-react"
+import { Fragment, useRef, useState, type ReactNode } from "react"
+
+import { Icon } from "~src/components/ui/icon"
+
 import { IconButton } from "./button"
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from "./dropdown-menu"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+  DropdownMenuTrigger
+} from "./dropdown-menu"
 
 export type RowAction = {
   label: string
@@ -30,7 +42,8 @@ export type RowAction = {
 
 /** A content row (group header, saved-tab card): leading mark in a 1.25rem slot, inset by
  *  --density-px-tab; the end is trimmed by half the slot difference (3px at 100%). */
-export const ACTION_ROW_END_PAD = "calc(var(--density-px-tab) - (26px - 1.25rem) / 2)"
+export const ACTION_ROW_END_PAD =
+  "calc(var(--density-px-tab) - (26px - 1.25rem) / 2)"
 
 /** A sidebar tree row: a 12px chevron in a 1.25rem column after pl-1, a 14px glyph in the
  *  slot (2px at 100%). */
@@ -41,7 +54,11 @@ export const TREE_ROW_END = "pr-[calc((1.875rem_-_26px)_/_2)]"
 export const TREE_HEADER_END = "pr-[calc((2.875rem_-_26px)_/_2)]"
 
 export function ActionSlot({ children }: { children?: ReactNode }) {
-  return <span className="relative flex h-[26px] w-[26px] shrink-0 items-center justify-center">{children}</span>
+  return (
+    <span className="relative flex h-[26px] w-[26px] shrink-0 items-center justify-center">
+      {children}
+    </span>
+  )
 }
 
 /**
@@ -59,7 +76,16 @@ export function ActionSlot({ children }: { children?: ReactNode }) {
  * `note` heads the menu with what the resting status means (e.g. where an
  * open tab is already saved), since the status hides once "⋯" shows.
  */
-export function RowActions({ label, items, reveal = "", conceal = "", rest, note, onOpenChange, tooltipSide }: {
+export function RowActions({
+  label,
+  items,
+  reveal = "",
+  conceal = "",
+  rest,
+  note,
+  onOpenChange,
+  tooltipSide
+}: {
   label: string
   items: RowAction[]
   reveal?: string
@@ -74,14 +100,18 @@ export function RowActions({ label, items, reveal = "", conceal = "", rest, note
   // An action that moves focus itself (an inline rename input) runs only once
   // the menu has closed, instead of fighting the menu's focus return.
   const afterClose = useRef<(() => void) | null>(null)
-  const change = (o: boolean) => { setOpen(o); onOpenChange?.(o) }
+  const change = (o: boolean) => {
+    setOpen(o)
+    onOpenChange?.(o)
+  }
   // No actions, no "⋯" (an empty menu would be a dead end). The slot stays,
   // so the column still lines up.
   const hasMenu = items.length > 0
   return (
     <ActionSlot>
       {rest != null && (
-        <span className={`flex items-center justify-center transition-opacity ${hasMenu ? (open ? "opacity-0" : conceal) : ""}`}>
+        <span
+          className={`flex items-center justify-center transition-opacity ${hasMenu ? (open ? "opacity-0" : conceal) : ""}`}>
           {rest}
         </span>
       )}
@@ -93,21 +123,24 @@ export function RowActions({ label, items, reveal = "", conceal = "", rest, note
               tooltip="More actions"
               tooltipSide={tooltipSide}
               onClick={(e) => e.stopPropagation()}
-              className={`absolute inset-0 ${open ? "opacity-100 bg-ink/10 text-fg" : reveal}`}
-            >
+              className={`absolute inset-0 ${open ? "opacity-100 bg-ink/10 text-fg" : reveal}`}>
               <Icon icon={MoreHorizontal} size="sm" />
             </IconButton>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" onCloseAutoFocus={(e) => {
-            const run = afterClose.current
-            if (!run) return
-            afterClose.current = null
-            e.preventDefault()
-            run()
-          }}>
+          <DropdownMenuContent
+            align="end"
+            onCloseAutoFocus={(e) => {
+              const run = afterClose.current
+              if (!run) return
+              afterClose.current = null
+              e.preventDefault()
+              run()
+            }}>
             {note && (
               <>
-                <DropdownMenuLabel className="max-w-64 font-normal text-fg-subtle">{note}</DropdownMenuLabel>
+                <DropdownMenuLabel className="max-w-64 font-normal text-fg-subtle">
+                  {note}
+                </DropdownMenuLabel>
                 <DropdownMenuSeparator />
               </>
             )}
@@ -116,15 +149,23 @@ export function RowActions({ label, items, reveal = "", conceal = "", rest, note
                 {item.separatorBefore && <DropdownMenuSeparator />}
                 {item.sub ? (
                   <DropdownMenuSub>
-                    <DropdownMenuSubTrigger>{item.label}</DropdownMenuSubTrigger>
+                    <DropdownMenuSubTrigger>
+                      {item.label}
+                    </DropdownMenuSubTrigger>
                     <DropdownMenuSubContent>{item.sub}</DropdownMenuSubContent>
                   </DropdownMenuSub>
                 ) : (
                   <DropdownMenuItem
                     disabled={item.disabled}
-                    onSelect={() => { if (item.takesFocus) afterClose.current = item.onSelect; else item.onSelect() }}
-                    className={item.danger ? "text-danger focus:bg-danger/10 focus:text-danger" : undefined}
-                  >
+                    onSelect={() => {
+                      if (item.takesFocus) afterClose.current = item.onSelect
+                      else item.onSelect()
+                    }}
+                    className={
+                      item.danger
+                        ? "text-danger focus:bg-danger/10 focus:text-danger"
+                        : undefined
+                    }>
                     {item.label}
                   </DropdownMenuItem>
                 )}

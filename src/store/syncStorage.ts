@@ -1,4 +1,4 @@
-import type { StateStorage } from 'zustand/middleware';
+import type { StateStorage } from "zustand/middleware"
 
 /**
  * Dual-storage adapter for **Zustand UI state only** (selection, settings).
@@ -14,74 +14,77 @@ import type { StateStorage } from 'zustand/middleware';
  * Read flow:  local first → fallback to sync (new device bootstrap)
  */
 
-const CHUNK_SIZE = 7500; // Under 8KB per-item limit, leaving room for key overhead
-const SYNC_DEBOUNCE_MS = 2000; // Debounce sync writes to respect rate limits (120/min)
+const CHUNK_SIZE = 7500 // Under 8KB per-item limit, leaving room for key overhead
+const SYNC_DEBOUNCE_MS = 2000 // Debounce sync writes to respect rate limits (120/min)
 
-let _rehydrating = false;
-let _syncTimeout: ReturnType<typeof setTimeout> | null = null;
+let _rehydrating = false
+let _syncTimeout: ReturnType<typeof setTimeout> | null = null
 
 // --- Chunked sync storage ---
 
 async function writeChunkedSync(name: string, value: string): Promise<void> {
-  const totalChunks = Math.ceil(value.length / CHUNK_SIZE);
+  const totalChunks = Math.ceil(value.length / CHUNK_SIZE)
 
-  const data: Record<string, unknown> = {};
-  data[`${name}__meta`] = { chunks: totalChunks, ts: Date.now() };
+  const data: Record<string, unknown> = {}
+  data[`${name}__meta`] = { chunks: totalChunks, ts: Date.now() }
   for (let i = 0; i < totalChunks; i++) {
-    data[`${name}__${i}`] = value.slice(i * CHUNK_SIZE, (i + 1) * CHUNK_SIZE);
+    data[`${name}__${i}`] = value.slice(i * CHUNK_SIZE, (i + 1) * CHUNK_SIZE)
   }
 
   // Remove stale chunks from previous (possibly larger) writes
-  const existing = await chrome.storage.sync.get();
+  const existing = await chrome.storage.sync.get()
   const staleKeys = Object.keys(existing).filter(
-    (k) => k.startsWith(`${name}__`) && !(k in data),
-  );
+    (k) => k.startsWith(`${name}__`) && !(k in data)
+  )
   if (staleKeys.length > 0) {
-    await chrome.storage.sync.remove(staleKeys);
+    await chrome.storage.sync.remove(staleKeys)
   }
 
-  await chrome.storage.sync.set(data);
+  await chrome.storage.sync.set(data)
 }
 
 async function readChunkedSync(name: string): Promise<string | null> {
-  const metaKey = `${name}__meta`;
-  const metaResult = await chrome.storage.sync.get(metaKey);
-  const meta = metaResult[metaKey] as { chunks: number; ts: number } | undefined;
-  if (!meta) return null;
+  const metaKey = `${name}__meta`
+  const metaResult = await chrome.storage.sync.get(metaKey)
+  const meta = metaResult[metaKey] as { chunks: number; ts: number } | undefined
+  if (!meta) return null
 
-  const chunkKeys = Array.from({ length: meta.chunks }, (_, i) => `${name}__${i}`);
-  const chunkData = await chrome.storage.sync.get(chunkKeys);
+  const chunkKeys = Array.from(
+    { length: meta.chunks },
+    (_, i) => `${name}__${i}`
+  )
+  const chunkData = await chrome.storage.sync.get(chunkKeys)
 
-  let result = '';
+  let result = ""
   for (let i = 0; i < meta.chunks; i++) {
-    const chunk = chunkData[`${name}__${i}`];
-    if (chunk === undefined) return null; // corrupted/incomplete
-    result += chunk;
+    const chunk = chunkData[`${name}__${i}`]
+    if (chunk === undefined) return null // corrupted/incomplete
+    result += chunk
   }
 
-  return result;
+  return result
 }
 
 async function removeChunkedSync(name: string): Promise<void> {
-  const all = await chrome.storage.sync.get();
-  const keys = Object.keys(all).filter((k) => k.startsWith(`${name}__`));
+  const all = await chrome.storage.sync.get()
+  const keys = Object.keys(all).filter((k) => k.startsWith(`${name}__`))
   if (keys.length > 0) {
-    await chrome.storage.sync.remove(keys);
+    await chrome.storage.sync.remove(keys)
   }
 }
 
 // --- Debounced sync write ---
 
 function debouncedSyncWrite(name: string, value: string) {
-  if (_syncTimeout) clearTimeout(_syncTimeout);
+  if (_syncTimeout) clearTimeout(_syncTimeout)
   _syncTimeout = setTimeout(async () => {
     try {
-      await writeChunkedSync(name, value);
+      await writeChunkedSync(name, value)
     } catch (error) {
       // Quota exceeded or rate limited — sync is best-effort
-      console.warn('[FlexTab] Sync write failed:', error);
+      console.warn("[FlexTab] Sync write failed:", error)
     }
-  }, SYNC_DEBOUNCE_MS);
+  }, SYNC_DEBOUNCE_MS)
 }
 
 // --- State timestamp injection ---
@@ -90,22 +93,22 @@ function debouncedSyncWrite(name: string, value: string) {
 
 function injectTimestamp(value: string): string {
   try {
-    const parsed = JSON.parse(value);
+    const parsed = JSON.parse(value)
     if (parsed.state) {
-      parsed.state.lastModified = Date.now();
+      parsed.state.lastModified = Date.now()
     }
-    return JSON.stringify(parsed);
+    return JSON.stringify(parsed)
   } catch (_) {
-    return value;
+    return value
   }
 }
 
 function extractTimestamp(value: string): number {
   try {
-    const parsed = JSON.parse(value);
-    return parsed.state?.lastModified ?? 0;
+    const parsed = JSON.parse(value)
+    return parsed.state?.lastModified ?? 0
   } catch (_) {
-    return 0;
+    return 0
   }
 }
 
@@ -114,47 +117,48 @@ function extractTimestamp(value: string): number {
 export const storage: StateStorage = {
   getItem: async (name: string): Promise<string | null> => {
     try {
-      const result = await chrome.storage.local.get<Record<string, string | undefined>>(name);
-      const localValue = result[name] ?? null;
+      const result =
+        await chrome.storage.local.get<Record<string, string | undefined>>(name)
+      const localValue = result[name] ?? null
 
-      if (localValue) return localValue;
+      if (localValue) return localValue
 
       // New device bootstrap: pull from sync storage
-      const syncValue = await readChunkedSync(name);
+      const syncValue = await readChunkedSync(name)
       if (syncValue) {
-        await chrome.storage.local.set({ [name]: syncValue });
-        return syncValue;
+        await chrome.storage.local.set({ [name]: syncValue })
+        return syncValue
       }
 
-      return null;
+      return null
     } catch (error) {
-      console.error('[FlexTab] Storage read error:', error);
-      return null;
+      console.error("[FlexTab] Storage read error:", error)
+      return null
     }
   },
 
   setItem: async (name: string, value: string): Promise<void> => {
     try {
-      const timestamped = injectTimestamp(value);
-      await chrome.storage.local.set({ [name]: timestamped });
+      const timestamped = injectTimestamp(value)
+      await chrome.storage.local.set({ [name]: timestamped })
 
       if (!_rehydrating) {
-        debouncedSyncWrite(name, timestamped);
+        debouncedSyncWrite(name, timestamped)
       }
     } catch (error) {
-      console.error('[FlexTab] Storage write error:', error);
+      console.error("[FlexTab] Storage write error:", error)
     }
   },
 
   removeItem: async (name: string): Promise<void> => {
     try {
-      await chrome.storage.local.remove(name);
-      await removeChunkedSync(name).catch(() => {});
+      await chrome.storage.local.remove(name)
+      await removeChunkedSync(name).catch(() => {})
     } catch (error) {
-      console.error('[FlexTab] Storage remove error:', error);
+      console.error("[FlexTab] Storage remove error:", error)
     }
-  },
-};
+  }
+}
 
 // --- Cross-tab & cross-device sync listener (QUARANTINED — FE-C2) ---
 //
@@ -170,50 +174,53 @@ export const storage: StateStorage = {
  */
 export function setupStorageSync(
   storeName: string,
-  rehydrate: () => Promise<void>,
+  rehydrate: () => Promise<void>
 ) {
-  if (!chrome.storage?.onChanged) return;
+  if (!chrome.storage?.onChanged) return
 
   chrome.storage.onChanged.addListener(async (changes, areaName) => {
-    if (_rehydrating) return;
+    if (_rehydrating) return
 
     // Cross-tab sync: another tab on the same device wrote to local
-    if (areaName === 'local' && changes[storeName]) {
-      _rehydrating = true;
+    if (areaName === "local" && changes[storeName]) {
+      _rehydrating = true
       try {
-        await rehydrate();
+        await rehydrate()
       } finally {
-        _rehydrating = false;
+        _rehydrating = false
       }
-      return;
+      return
     }
 
     // Cross-device sync: another device wrote to sync storage
     if (
-      areaName === 'sync' &&
+      areaName === "sync" &&
       Object.keys(changes).some((k) => k.startsWith(`${storeName}__`))
     ) {
-      const syncValue = await readChunkedSync(storeName);
-      if (!syncValue) return;
+      const syncValue = await readChunkedSync(storeName)
+      if (!syncValue) return
 
       // Conflict resolution: last-write-wins by timestamp
-      const localResult = await chrome.storage.local.get<Record<string, string | undefined>>(storeName);
-      const localValue = localResult[storeName];
+      const localResult =
+        await chrome.storage.local.get<Record<string, string | undefined>>(
+          storeName
+        )
+      const localValue = localResult[storeName]
 
       if (localValue) {
-        const localTime = extractTimestamp(localValue);
-        const syncTime = extractTimestamp(syncValue);
-        if (syncTime <= localTime) return; // local is newer, keep it
+        const localTime = extractTimestamp(localValue)
+        const syncTime = extractTimestamp(syncValue)
+        if (syncTime <= localTime) return // local is newer, keep it
       }
 
       // Sync is newer — apply it
-      _rehydrating = true;
+      _rehydrating = true
       try {
-        await chrome.storage.local.set({ [storeName]: syncValue });
-        await rehydrate();
+        await chrome.storage.local.set({ [storeName]: syncValue })
+        await rehydrate()
       } finally {
-        _rehydrating = false;
+        _rehydrating = false
       }
     }
-  });
+  })
 }

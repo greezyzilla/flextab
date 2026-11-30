@@ -1,8 +1,8 @@
-import * as React from "react"
-import { Icon } from "~src/components/ui/icon"
-import { Eye, EyeOff, Search } from "lucide-react"
 import { cva, type VariantProps } from "class-variance-authority"
+import { Eye, EyeOff, Search } from "lucide-react"
+import * as React from "react"
 
+import { Icon } from "~src/components/ui/icon"
 import { cn } from "~src/lib/utils"
 
 /**
@@ -16,28 +16,32 @@ import { cn } from "~src/lib/utils"
  * edge to ink/50 (3.4:1 light, 5.8:1 dark): one neutral focus for every field,
  * never the accent. An invalid field (aria-invalid) takes the danger edge.
  */
-const fieldFrame = "rounded-md border border-ink/25 bg-transparent transition-colors"
+const fieldFrame =
+  "rounded-md border border-ink/25 bg-transparent transition-colors"
 
-const inputVariants = cva("flex w-full font-sans outline-none disabled:cursor-not-allowed disabled:opacity-50", {
-  variants: {
-    variant: {
-      // Form field: the one field look for every field.
-      default: `h-9 px-3 py-1 text-sm text-fg placeholder:text-fg-subtle ${fieldFrame} focus-visible:border-ink/50 aria-[invalid=true]:border-danger`,
-      // The same field at the popup panel's size (44px, 15px text, like
-      // SearchField "panel"), for a page's one main field (the clean slate).
-      // Pairs with Button size "xl".
-      lg: `h-11 px-3.5 py-1 text-popup text-fg placeholder:text-fg-subtle ${fieldFrame} focus-visible:border-ink/50 aria-[invalid=true]:border-danger`,
-      // Inline create / rename: bare text that sits exactly where the
-      // row's label sits. The row around it draws the field (`inlineEditFrame`),
-      // so the field adds no padding, height or accent of its own. Its size, weight
-      // and line height are inherited from that row (the label's type, set on the
-      // row), so a call site passes no type classes (docs/ui-layering.md).
-      inline:
-        "h-auto min-w-0 border-0 bg-transparent p-0 text-fg shadow-none placeholder:text-fg-subtle",
+const inputVariants = cva(
+  "flex w-full font-sans outline-none disabled:cursor-not-allowed disabled:opacity-50",
+  {
+    variants: {
+      variant: {
+        // Form field: the one field look for every field.
+        default: `h-9 px-3 py-1 text-sm text-fg placeholder:text-fg-subtle ${fieldFrame} focus-visible:border-ink/50 aria-[invalid=true]:border-danger`,
+        // The same field at the popup panel's size (44px, 15px text, like
+        // SearchField "panel"), for a page's one main field (the clean slate).
+        // Pairs with Button size "xl".
+        lg: `h-11 px-3.5 py-1 text-popup text-fg placeholder:text-fg-subtle ${fieldFrame} focus-visible:border-ink/50 aria-[invalid=true]:border-danger`,
+        // Inline create / rename: bare text that sits exactly where the
+        // row's label sits. The row around it draws the field (`inlineEditFrame`),
+        // so the field adds no padding, height or accent of its own. Its size, weight
+        // and line height are inherited from that row (the label's type, set on the
+        // row), so a call site passes no type classes (docs/ui-layering.md).
+        inline:
+          "h-auto min-w-0 border-0 bg-transparent p-0 text-fg shadow-none placeholder:text-fg-subtle"
+      }
     },
-  },
-  defaultVariants: { variant: "default" },
-})
+    defaultVariants: { variant: "default" }
+  }
+)
 
 /**
  * The row that holds an inline field, drawn like the approved header search
@@ -53,13 +57,17 @@ export const inlineEditFrame =
 export const INLINE_CREATE_HINT = "Enter to create, Escape to cancel"
 
 export interface InputProps
-  extends React.ComponentProps<"input">,
-    VariantProps<typeof inputVariants> {}
+  extends React.ComponentProps<"input">, VariantProps<typeof inputVariants> {}
 
 const Input = React.forwardRef<HTMLInputElement, InputProps>(
   ({ className, variant, type, ...props }, ref) => (
-    <input type={type} ref={ref} className={cn(inputVariants({ variant }), className)} {...props} />
-  ),
+    <input
+      type={type}
+      ref={ref}
+      className={cn(inputVariants({ variant }), className)}
+      {...props}
+    />
+  )
 )
 Input.displayName = "Input"
 
@@ -87,16 +95,24 @@ const SearchField = React.forwardRef<HTMLInputElement, SearchFieldProps>(
           "flex items-center focus-within:border-ink/50 has-[[aria-invalid=true]]:border-danger",
           fieldFrame,
           panel ? "h-11 gap-3 rounded-popup px-3" : "h-9 gap-2 px-3",
-          boxClassName,
-        )}
-      >
+          boxClassName
+        )}>
         <Icon icon={Search} size="md" className="text-fg-subtle" />
         {/* A long placeholder ends in "…" when the box is narrow, not mid-word. */}
-        <Input ref={ref} variant="inline" className={cn("flex-1 text-ellipsis font-sans", panel ? "text-popup" : "text-sm", className)} {...props} />
+        <Input
+          ref={ref}
+          variant="inline"
+          className={cn(
+            "flex-1 text-ellipsis font-sans",
+            panel ? "text-popup" : "text-sm",
+            className
+          )}
+          {...props}
+        />
         {trailing}
       </div>
     )
-  },
+  }
 )
 SearchField.displayName = "SearchField"
 
@@ -105,7 +121,10 @@ SearchField.displayName = "SearchField"
  * can be checked before submitting. The button names its next action ("Show
  * password" / "Hide password") and never takes the field's focus away.
  */
-export interface PasswordFieldProps extends Omit<InputProps, "type" | "variant"> {
+export interface PasswordFieldProps extends Omit<
+  InputProps,
+  "type" | "variant"
+> {
   /** Classes for the box (width, flex), not the input. */
   boxClassName?: string
 }
@@ -116,26 +135,37 @@ const PasswordField = React.forwardRef<HTMLInputElement, PasswordFieldProps>(
     return (
       <div
         data-password-field
-        className={cn("flex h-9 items-center gap-1 pl-3 pr-1 focus-within:border-ink/50 has-[[aria-invalid=true]]:border-danger", fieldFrame, boxClassName)}
-      >
-        <Input ref={ref} type={shown ? "text" : "password"} variant="inline" className={cn("flex-1 text-sm", className)} {...props} />
+        className={cn(
+          "flex h-9 items-center gap-1 pl-3 pr-1 focus-within:border-ink/50 has-[[aria-invalid=true]]:border-danger",
+          fieldFrame,
+          boxClassName
+        )}>
+        <Input
+          ref={ref}
+          type={shown ? "text" : "password"}
+          variant="inline"
+          className={cn("flex-1 text-sm", className)}
+          {...props}
+        />
         <button
           type="button"
           aria-label={shown ? "Hide password" : "Show password"}
           aria-controls={props.id}
-          onMouseDown={e => e.preventDefault()}
-          onClick={() => setShown(s => !s)}
-          className="flex h-7 w-7 shrink-0 items-center justify-center rounded text-fg-subtle outline-none hover:text-fg-muted focus-visible:ring-1 focus-visible:ring-ink/50"
-        >
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => setShown((s) => !s)}
+          className="flex h-7 w-7 shrink-0 items-center justify-center rounded text-fg-subtle outline-none hover:text-fg-muted focus-visible:ring-1 focus-visible:ring-ink/50">
           <Icon icon={shown ? EyeOff : Eye} size="md" />
         </button>
       </div>
     )
-  },
+  }
 )
 PasswordField.displayName = "PasswordField"
 
-export interface OtpInputProps extends Omit<React.ComponentProps<"input">, "value" | "onChange" | "type" | "maxLength"> {
+export interface OtpInputProps extends Omit<
+  React.ComponentProps<"input">,
+  "value" | "onChange" | "type" | "maxLength"
+> {
   value: string
   /** Called with the digits only (spaces, dashes and letters dropped), at most `length`. */
   onValueChange: (digits: string) => void
@@ -151,28 +181,70 @@ export interface OtpInputProps extends Omit<React.ComponentProps<"input">, "valu
  * width it is given, and the box the next digit goes into takes the focus edge.
  */
 const OtpInput = React.forwardRef<HTMLInputElement, OtpInputProps>(
-  ({ value, onValueChange, length = 6, className, disabled, onFocus, onBlur, ...props }, ref) => {
+  (
+    {
+      value,
+      onValueChange,
+      length = 6,
+      className,
+      disabled,
+      onFocus,
+      onBlur,
+      ...props
+    },
+    ref
+  ) => {
     const [focused, setFocused] = React.useState(false)
     const digits = value.replace(/\D/g, "").slice(0, length)
     const at = Math.min(digits.length, length - 1)
     return (
-      <div className={cn("relative flex gap-2", disabled && "opacity-50", className)}>
+      <div
+        className={cn(
+          "relative flex gap-2",
+          disabled && "opacity-50",
+          className
+        )}>
         {Array.from({ length }, (_, i) => (
-          <div key={i} aria-hidden="true"
-            className={cn("flex aspect-[19/20] min-w-0 flex-1 items-center justify-center font-sans text-xl font-medium tabular-nums text-fg", fieldFrame,
-              focused && i === at && "border-ink/50")}>
-            {digits[i] ?? (focused && i === at ? <span className="h-6 w-px bg-fg motion-safe:animate-pulse" /> : "")}
+          <div
+            key={i}
+            aria-hidden="true"
+            className={cn(
+              "flex aspect-[19/20] min-w-0 flex-1 items-center justify-center font-sans text-xl font-medium tabular-nums text-fg",
+              fieldFrame,
+              focused && i === at && "border-ink/50"
+            )}>
+            {digits[i] ??
+              (focused && i === at ? (
+                <span className="h-6 w-px bg-fg motion-safe:animate-pulse" />
+              ) : (
+                ""
+              ))}
           </div>
         ))}
-        <input ref={ref} {...props} type="text" inputMode="numeric" autoComplete="one-time-code" disabled={disabled}
+        <input
+          ref={ref}
+          {...props}
+          type="text"
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          disabled={disabled}
           value={digits}
-          onChange={(e) => onValueChange(e.target.value.replace(/\D/g, "").slice(0, length))}
-          onFocus={(e) => { setFocused(true); onFocus?.(e) }}
-          onBlur={(e) => { setFocused(false); onBlur?.(e) }}
-          className="absolute inset-0 h-full w-full cursor-text bg-transparent text-transparent caret-transparent outline-none selection:bg-transparent disabled:cursor-not-allowed" />
+          onChange={(e) =>
+            onValueChange(e.target.value.replace(/\D/g, "").slice(0, length))
+          }
+          onFocus={(e) => {
+            setFocused(true)
+            onFocus?.(e)
+          }}
+          onBlur={(e) => {
+            setFocused(false)
+            onBlur?.(e)
+          }}
+          className="absolute inset-0 h-full w-full cursor-text bg-transparent text-transparent caret-transparent outline-none selection:bg-transparent disabled:cursor-not-allowed"
+        />
       </div>
     )
-  },
+  }
 )
 OtpInput.displayName = "OtpInput"
 

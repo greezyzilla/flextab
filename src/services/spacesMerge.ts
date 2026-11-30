@@ -9,7 +9,13 @@
 //
 // Diff vs merge3: drops empty local "Personal" placeholder when the account
 // already has spaces; no delete-vs-edit awareness (no base).
-import type { SavedSpace, SavedProject, SavedCategory, SavedGroup } from "~src/types"
+import type {
+  SavedCategory,
+  SavedGroup,
+  SavedProject,
+  SavedSpace
+} from "~src/types"
+
 import { spaceTabCount } from "./spacesTree"
 
 export { spaceTabCount } from "./spacesTree"
@@ -17,7 +23,9 @@ export { spaceTabCount } from "./spacesTree"
 // Union two arrays by id; on a collision the children are deep-merged. Order:
 // a (server) items first, then b-only (local) items, with order reindexed.
 function unionById<T extends { id: string; order?: number }>(
-  a: T[], b: T[], deepMerge: (x: T, y: T) => T,
+  a: T[],
+  b: T[],
+  deepMerge: (x: T, y: T) => T
 ): T[] {
   const byId = new Map<string, T>()
   for (const x of a) byId.set(x.id, x)
@@ -36,10 +44,16 @@ function mergeCategory(a: SavedCategory, b: SavedCategory): SavedCategory {
   return { ...a, groups: unionById(a.groups || [], b.groups || [], mergeGroup) }
 }
 function mergeProject(a: SavedProject, b: SavedProject): SavedProject {
-  return { ...a, categories: unionById(a.categories || [], b.categories || [], mergeCategory) }
+  return {
+    ...a,
+    categories: unionById(a.categories || [], b.categories || [], mergeCategory)
+  }
 }
 function mergeSpace(a: SavedSpace, b: SavedSpace): SavedSpace {
-  return { ...a, projects: unionById(a.projects || [], b.projects || [], mergeProject) }
+  return {
+    ...a,
+    projects: unionById(a.projects || [], b.projects || [], mergeProject)
+  }
 }
 
 /**
@@ -51,17 +65,26 @@ function mergeSpace(a: SavedSpace, b: SavedSpace): SavedSpace {
  * @deprecated Prefer `merge3` whenever a merge-base exists. This remains for
  * guest sign-in and no-base first sync only (FE-C3).
  */
-export function mergeSpaces(server: SavedSpace[], local: SavedSpace[]): SavedSpace[] {
+export function mergeSpaces(
+  server: SavedSpace[],
+  local: SavedSpace[]
+): SavedSpace[] {
   return mergeSpacesGuest(server, local)
 }
 
 /** Explicit guest/legacy name — same as mergeSpaces (FE-C3). */
-export function mergeSpacesGuest(server: SavedSpace[], local: SavedSpace[]): SavedSpace[] {
+export function mergeSpacesGuest(
+  server: SavedSpace[],
+  local: SavedSpace[]
+): SavedSpace[] {
   const byId = new Map<string, SavedSpace>()
   for (const s of server) byId.set(s.id, s)
   for (const s of local) {
     const existing = byId.get(s.id)
-    if (existing) { byId.set(s.id, mergeSpace(existing, s)); continue }
+    if (existing) {
+      byId.set(s.id, mergeSpace(existing, s))
+      continue
+    }
     const emptyDefault = s.name === "Personal" && spaceTabCount(s) === 0
     if (emptyDefault && server.length > 0) continue
     byId.set(s.id, s)

@@ -12,14 +12,19 @@ export interface RowOverlayProps extends React.ButtonHTMLAttributes<HTMLButtonEl
   "aria-label": string
 }
 
-const RowOverlay = React.forwardRef<HTMLButtonElement, RowOverlayProps>(({ className, ...props }, ref) => (
-  <button
-    ref={ref}
-    type="button"
-    className={cn("absolute inset-0 rounded-md cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring", className)}
-    {...props}
-  />
-))
+const RowOverlay = React.forwardRef<HTMLButtonElement, RowOverlayProps>(
+  ({ className, ...props }, ref) => (
+    <button
+      ref={ref}
+      type="button"
+      className={cn(
+        "absolute inset-0 rounded-md cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-ring",
+        className
+      )}
+      {...props}
+    />
+  )
+)
 RowOverlay.displayName = "RowOverlay"
 
 export { RowOverlay }

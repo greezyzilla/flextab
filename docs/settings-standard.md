@@ -20,12 +20,12 @@ adds a part. `src/components/settings/settings-standard.test.ts` enforces it.
 
 ## The parts (`src/components/settings/shared.tsx`)
 
-| Part | What it is for | Shape |
-| --- | --- | --- |
-| `SettingsSection` | a group of related things | one group card (`rounded-card`, border ink/8, fill ink/1.5, padding `--density-p-group`) with its header inside: a 40px ink/8 box holding the section's glyph, the title (16px semibold) and one subtitle line (12px); then an optional notice; then its tiles, 10px apart |
-| `SettingRow` | something the user changes | a `bg-row` tile: label (14px medium) and one sentence (12px) on the left, the control in the right column (at least 16rem, wider only when its content needs it) |
-| `SettingsList` + `SettingsListRow` | things the user looks at (devices, versions, payments, usage, ways to sign in, the subscription) | each item a tile like a setting row: optional brand mark, name, one line of facts, quiet actions on the right |
-| `SettingsNotice` | a note or warning about a section (why something is off, what signing in adds, a failed action) | one rounded block under the section header, `info` or `warning` |
+| Part                               | What it is for                                                                                   | Shape                                                                                                                                                                                                                                                                      |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SettingsSection`                  | a group of related things                                                                        | one group card (`rounded-card`, border ink/8, fill ink/1.5, padding `--density-p-group`) with its header inside: a 40px ink/8 box holding the section's glyph, the title (16px semibold) and one subtitle line (12px); then an optional notice; then its tiles, 10px apart |
+| `SettingRow`                       | something the user changes                                                                       | a `bg-row` tile: label (14px medium) and one sentence (12px) on the left, the control in the right column (at least 16rem, wider only when its content needs it)                                                                                                           |
+| `SettingsList` + `SettingsListRow` | things the user looks at (devices, versions, payments, usage, ways to sign in, the subscription) | each item a tile like a setting row: optional brand mark, name, one line of facts, quiet actions on the right                                                                                                                                                              |
+| `SettingsNotice`                   | a note or warning about a section (why something is off, what signing in adds, a failed action)  | one rounded block under the section header, `info` or `warning`                                                                                                                                                                                                            |
 
 All spacing comes from density tokens, so Compact tightens every page alike:
 tile gap `--density-gap-group` x 5/3, tile padding `--density-py-tab` x 1.75 by

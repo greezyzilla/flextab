@@ -19,14 +19,23 @@ export interface Change {
 
 const words = (s: string) => s.trim().split(/\s+/).filter(Boolean)
 const isBareNumber = (w: string) => /^[([#]?[\d.]+[)\]:,]?$/.test(w)
-const trimEdges = (s: string) => s.replace(/^[([\s]+/, "").replace(/[)\]:,\s]+$/, "").trim()
+const trimEdges = (s: string) =>
+  s
+    .replace(/^[([\s]+/, "")
+    .replace(/[)\]:,\s]+$/, "")
+    .trim()
 const trimName = (s: string) => s.replace(/[\s([:\-–—|·,]+$/, "").trim()
 
 function diff<T>(a: T[], b: T[]): { p: number; s: number } {
   let p = 0
   while (p < a.length && p < b.length && a[p] === b[p]) p++
   let s = 0
-  while (s < a.length - p && s < b.length - p && a[a.length - 1 - s] === b[b.length - 1 - s]) s++
+  while (
+    s < a.length - p &&
+    s < b.length - p &&
+    a[a.length - 1 - s] === b[b.length - 1 - s]
+  )
+    s++
   return { p, s }
 }
 
@@ -39,25 +48,40 @@ function pathParts(url: string): string[] {
   }
 }
 
-export function describeChange(before: { title: string; url: string }, after: { title?: string; url?: string }): Change {
-  const a = words(before.title), b = words(after.title || before.title)
+export function describeChange(
+  before: { title: string; url: string },
+  after: { title?: string; url?: string }
+): Change {
+  const a = words(before.title),
+    b = words(after.title || before.title)
   const ends = diff(a, b)
   let p = ends.p
   const s = ends.s
-  let from = a.slice(p, a.length - s), to = b.slice(p, b.length - s)
+  let from = a.slice(p, a.length - s),
+    to = b.slice(p, b.length - s)
 
   if (from.length === 0 && to.length === 0) {
     // Same title: tell the pages apart by the end of their addresses.
-    const pa = pathParts(before.url), pb = pathParts(after.url ?? "")
+    const pa = pathParts(before.url),
+      pb = pathParts(after.url ?? "")
     const d = diff(pa, pb)
     const tail = (parts: string[]) => {
       const keep = parts.slice(Math.max(0, d.p - 1), parts.length - d.s)
       return (d.p > 1 ? "…/" : "/") + keep.join("/")
     }
-    return { name: trimName(before.title) || null, from: tail(pa), to: tail(pb) }
+    return {
+      name: trimName(before.title) || null,
+      from: tail(pa),
+      to: tail(pb)
+    }
   }
 
-  if (p > 0 && from.length <= 2 && to.length <= 2 && [...from, ...to].every(isBareNumber)) {
+  if (
+    p > 0 &&
+    from.length <= 2 &&
+    to.length <= 2 &&
+    [...from, ...to].every(isBareNumber)
+  ) {
     p -= 1
     from = a.slice(p, a.length - s)
     to = b.slice(p, b.length - s)
@@ -84,7 +108,13 @@ export function stripSiteSuffix(title: string, siblings: string[]): string {
     const b = words(sibling)
     if (b.join(" ") === a.join(" ")) continue
     let s = 0
-    while (s < a.length - 1 && s < b.length && a[a.length - 1 - s] === b[b.length - 1 - s] && !/\d/.test(a[a.length - 1 - s])) s++
+    while (
+      s < a.length - 1 &&
+      s < b.length &&
+      a[a.length - 1 - s] === b[b.length - 1 - s] &&
+      !/\d/.test(a[a.length - 1 - s])
+    )
+      s++
     best = Math.max(best, s)
   }
   if (best < 2) return title

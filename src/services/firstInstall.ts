@@ -1,5 +1,5 @@
-import * as yjs from "~src/lib/yjsDoc"
 import { seedDefaultWorkspace } from "~src/lib/defaultPath"
+import * as yjs from "~src/lib/yjsDoc"
 
 /**
  * The first-install workspace. The background runs this once, on
