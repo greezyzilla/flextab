@@ -1,10 +1,10 @@
 "use client"
 
-import * as React from "react"
-import { Icon } from "~src/components/ui/icon"
 import * as ContextMenuPrimitive from "@radix-ui/react-context-menu"
 import { Check, ChevronRight, Circle } from "lucide-react"
+import * as React from "react"
 
+import { Icon } from "~src/components/ui/icon"
 import { cn } from "~src/lib/utils"
 
 const ContextMenu = ContextMenuPrimitive.Root
@@ -32,8 +32,7 @@ const ContextMenuSubTrigger = React.forwardRef<
       inset && "pl-8",
       className
     )}
-    {...props}
-  >
+    {...props}>
     {children}
     <Icon icon={ChevronRight} size="md" className="ml-auto" />
   </ContextMenuPrimitive.SubTrigger>
@@ -101,8 +100,7 @@ const ContextMenuCheckboxItem = React.forwardRef<
       className
     )}
     checked={checked}
-    {...props}
-  >
+    {...props}>
     <span className="absolute left-2 flex h-3.5 w-3.5 items-center justify-center">
       <ContextMenuPrimitive.ItemIndicator>
         <Icon icon={Check} size="md" />
@@ -124,8 +122,7 @@ const ContextMenuRadioItem = React.forwardRef<
       "relative flex cursor-default select-none items-center rounded-sm py-1.5 pl-8 pr-2 text-sm outline-none focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
       className
     )}
-    {...props}
-  >
+    {...props}>
     <span className="absolute left-2 flex h-3.5 w-3.5 items-center justify-center">
       <ContextMenuPrimitive.ItemIndicator>
         <Circle className="h-4 w-4 fill-current" />
@@ -197,5 +194,5 @@ export {
   ContextMenuSub,
   ContextMenuSubContent,
   ContextMenuSubTrigger,
-  ContextMenuRadioGroup,
+  ContextMenuRadioGroup
 }

@@ -1,11 +1,11 @@
 // Groupings: Space -> Project -> Category -> Group (tabs)
 
 export interface SavedTab {
-  id: string;
-  url: string;
-  title: string;
-  favicon: string;
-  order?: number;
+  id: string
+  url: string
+  title: string
+  favicon: string
+  order?: number
 }
 
 /**
@@ -14,41 +14,50 @@ export interface SavedTab {
  * saved without a chosen group.
  */
 export interface GroupConfig {
-  kind?: "unsorted";
+  kind?: "unsorted"
 }
 
 /** An optional group colour, the nine of Chrome's tab groups. */
-export type GroupColor = "grey" | "blue" | "red" | "yellow" | "green" | "pink" | "purple" | "cyan" | "orange";
+export type GroupColor =
+  | "grey"
+  | "blue"
+  | "red"
+  | "yellow"
+  | "green"
+  | "pink"
+  | "purple"
+  | "cyan"
+  | "orange"
 
 export interface SavedGroup {
-  id: string;
-  name: string;
-  tabs: SavedTab[];
-  order?: number;
-  config?: GroupConfig;
-  color?: GroupColor;
+  id: string
+  name: string
+  tabs: SavedTab[]
+  order?: number
+  config?: GroupConfig
+  color?: GroupColor
 }
 
 export interface SavedCategory {
-  id: string;
-  name: string;
-  groups: SavedGroup[];
-  order?: number;
+  id: string
+  name: string
+  groups: SavedGroup[]
+  order?: number
 }
 
 export interface SavedProject {
-  id: string;
-  name: string;
-  categories: SavedCategory[];
-  order?: number;
+  id: string
+  name: string
+  categories: SavedCategory[]
+  order?: number
 }
 
 export interface SavedSpace {
-  id: string;
-  name: string;
-  icon?: string;
-  color?: string;
-  abbreviation?: string;
-  projects: SavedProject[];
-  order?: number;
+  id: string
+  name: string
+  icon?: string
+  color?: string
+  abbreviation?: string
+  projects: SavedProject[]
+  order?: number
 }

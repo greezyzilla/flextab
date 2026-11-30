@@ -6,12 +6,12 @@ export { ProfilePanel } from "./layout/ProfilePanel"
 export { Drawer } from "./layout/Drawer"
 
 // Domain components
-export * from './TabGroup';
-export { FaviconImg } from './FaviconImg';
-export { SaveSessionModal } from './SaveSessionModal';
+export * from "./TabGroup"
+export { FaviconImg } from "./FaviconImg"
+export { SaveSessionModal } from "./SaveSessionModal"
 
 // Drag and drop
-export { DragOverlayContent } from './dnd/DragOverlayContent';
-export { DraggedTabGroup } from './dnd/DraggedTabGroup';
+export { DragOverlayContent } from "./dnd/DragOverlayContent"
+export { DraggedTabGroup } from "./dnd/DraggedTabGroup"
 
 // Icons

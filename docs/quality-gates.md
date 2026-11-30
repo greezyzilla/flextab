@@ -8,6 +8,7 @@ npx playwright install chromium   # once per machine: browser-mode tests
 npm run setup-hooks               # once per clone: Conventional Commit check on commit
 npm run typecheck
 npm run lint
+npm run format:check              # npm run format rewrites what it flags
 npm run test:coverage -- --run    # both projects; npm run test:browser runs the browser one alone
 # Supply the public API configuration described in RELEASING.md.
 npm run build:zip -- --channel=stable
@@ -18,19 +19,20 @@ npm run build:zip -- --channel=stable
 CI stays light so a push answers in about two minutes: the browser
 install and browser-mode tests run locally and before anything is published.
 
-| Check | Push to main/dev, PR (`ci.yml`) | Release (`release.yml` → `verify.yml` with `browser: true`) | Locally |
-| --- | --- | --- | --- |
-| Typecheck | yes | yes | `npm run typecheck` |
-| ESLint (correctness rules only, no formatting) | yes | yes | `npm run lint` |
-| jsdom unit tests + coverage gates | yes (`--project unit`) | yes | `npm run test:coverage -- --run` |
-| Browser-mode tests (Chromium) | no | yes (`browser: true`) | `npm run test:browser` |
-| Stable build | yes | yes | `npm run build -- --channel=stable` |
-| Firefox build + `web-ext lint` | yes | yes | `npm run lint:firefox` |
-| No new required permission (built manifests vs `permissions.lock.json`) | yes | yes | `npm run check:permissions` |
-| `permissions.lock.json` changes only with the manifest | yes, each commit | n/a | `node scripts/check-permissions.mjs --lock-commits=<range>` |
-| Firefox smoke test (installed Firefox) | no | before a release, by hand | `npm run test:firefox` |
-| Actions pinned to commit SHAs | yes (`check-actions-pinned.mjs`) | n/a | same script |
-| Conventional Commits | yes, each commit in the push or PR (`check-commits.mjs`) | n/a | `commit-msg` hook after `npm run setup-hooks` |
+| Check                                                                   | Push to main/dev, PR (`ci.yml`)                          | Release (`release.yml` → `verify.yml` with `browser: true`) | Locally                                                     |
+| ----------------------------------------------------------------------- | -------------------------------------------------------- | ----------------------------------------------------------- | ----------------------------------------------------------- |
+| Typecheck                                                               | yes                                                      | yes                                                         | `npm run typecheck`                                         |
+| ESLint (correctness rules only, no formatting)                          | yes                                                      | yes                                                         | `npm run lint`                                              |
+| Prettier formatting (`.prettierrc.mjs`, skips `.prettierignore`)        | yes                                                      | yes                                                         | `npm run format:check`                                      |
+| jsdom unit tests + coverage gates                                       | yes (`--project unit`)                                   | yes                                                         | `npm run test:coverage -- --run`                            |
+| Browser-mode tests (Chromium)                                           | no                                                       | yes (`browser: true`)                                       | `npm run test:browser`                                      |
+| Stable build                                                            | yes                                                      | yes                                                         | `npm run build -- --channel=stable`                         |
+| Firefox build + `web-ext lint`                                          | yes                                                      | yes                                                         | `npm run lint:firefox`                                      |
+| No new required permission (built manifests vs `permissions.lock.json`) | yes                                                      | yes                                                         | `npm run check:permissions`                                 |
+| `permissions.lock.json` changes only with the manifest                  | yes, each commit                                         | n/a                                                         | `node scripts/check-permissions.mjs --lock-commits=<range>` |
+| Firefox smoke test (installed Firefox)                                  | no                                                       | before a release, by hand                                   | `npm run test:firefox`                                      |
+| Actions pinned to commit SHAs                                           | yes (`check-actions-pinned.mjs`)                         | n/a                                                         | same script                                                 |
+| Conventional Commits                                                    | yes, each commit in the push or PR (`check-commits.mjs`) | n/a                                                         | `commit-msg` hook after `npm run setup-hooks`               |
 
 The coverage numbers are the same with or without the browser project: it
 measures none of the covered files. The commits made before the commit check
@@ -46,6 +48,16 @@ producing a release ZIP. PR/push CI and manual submission share it. A type
 error, failed test or coverage regression blocks the build/publish dependency. Coverage reports are
 uploaded even when the coverage step fails, if a report was produced. This
 does not establish GitHub branch protection; repository settings are separate.
+
+## Formatting
+
+Prettier owns formatting (`.prettierrc.mjs`: double quotes, no semicolons,
+sorted imports); ESLint keeps only correctness rules. The whole repo was
+formatted in one commit on 2026-11-30 (TASK-137), so every file starts clean
+and `format:check` fails on any file left unformatted. `.prettierignore` skips
+files a tool writes (CHANGELOG.md, permissions.lock.json, storage fixtures) and
+the page templates, whose popup skeleton must match React's markup byte for
+byte.
 
 ## Test projects
 
@@ -80,23 +92,23 @@ production file is excluded to improve the numbers.
 The global gate caps **uncovered counts**, using Vitest's negative threshold
 values:
 
-| Metric | Maximum uncovered |
-| --- | ---: |
-| Statements | 171 |
-| Lines | 90 |
-| Functions | 33 |
-| Branches | 184 |
+| Metric     | Maximum uncovered |
+| ---------- | ----------------: |
+| Statements |               171 |
+| Lines      |               107 |
+| Functions  |                33 |
+| Branches   |               184 |
 
 Adding unrelated covered code cannot dilute these gaps. Additional gates stop
 high-risk files from regressing while another file's coverage improves:
 
-| Files | Statements / lines / functions / branches minimum |
-| --- | --- |
-| importWorkspace, landedSnapshot, syncPolicy, workspaceBackup | 100 / 100 / 100 / 100% |
-| mergeBase, revision, saveTabsAsGroup, settingsSync, spacesMerge3, structuredSync, syncStorage, useAuthStore (each individually) | 100 / 100 / 100 / 90% |
-| yjsDoc | 98 / 98 / 100 / 84% |
-| syncEngine | 85 / 85 / 95 / 83% |
-| oauthLogin | 96 / 96 / 100 / 93% |
+| Files                                                                                                                           | Statements / lines / functions / branches minimum |
+| ------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| importWorkspace, landedSnapshot, syncPolicy, workspaceBackup                                                                    | 100 / 100 / 100 / 100%                            |
+| mergeBase, revision, saveTabsAsGroup, settingsSync, spacesMerge3, structuredSync, syncStorage, useAuthStore (each individually) | 100 / 100 / 100 / 90%                             |
+| yjsDoc                                                                                                                          | 98 / 98 / 100 / 84%                               |
+| syncEngine                                                                                                                      | 85 / 85 / 95 / 83%                                |
+| oauthLogin                                                                                                                      | 96 / 96 / 100 / 93%                               |
 
 Measured with Vitest 5. Its V8 coverage remapping counts code that Vitest 3
 left out: never-run no-op callbacks (`.catch(() => {})`), implicit `else`
@@ -109,6 +121,12 @@ stale tab is closed, a storage area that is missing, a sign-in tab that is
 already gone, a 409 during a manual upload (merged or stopped for a decision),
 and every tree edit aimed at an item another device already removed leaving the
 workspace untouched.
+
+On 2026-11-30 the whole-repo Prettier commit (TASK-137) split long statements
+over more physical lines. Statements, functions and branches measured the same
+before and after (170, 32 and 184 uncovered); lines went from 90 of 4138 to 107
+of 4608 uncovered, the same uncovered code counted on more lines. The lines cap
+moved to that measurement; no test or source logic changed.
 
 These are regression floors, not proof of correctness. The weakest covered
 areas are dragDrop, settings migrations/store, API wrappers, syncEngine

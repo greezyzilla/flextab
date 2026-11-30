@@ -24,7 +24,8 @@ export function versionUrl(version) {
 /** The signed file of an AMO version, or null while it is not approved and public. */
 export function signedFile(version) {
   const file = version?.file
-  if (!file || file.status !== "public" || typeof file.url !== "string") return null
+  if (!file || file.status !== "public" || typeof file.url !== "string")
+    return null
   const [algo, digest] = String(file.hash ?? "").split(":")
   if (algo !== "sha256" || !/^[0-9a-f]{64}$/.test(digest ?? "")) return null
   return { url: file.url, sha256: digest }
@@ -35,7 +36,15 @@ export function sha256(bytes) {
 }
 
 /** Polls until the version is signed; null when the deadline passes first. */
-export async function waitForSignedFile(version, { deadline, now = Date.now, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), get = fetch } = {}) {
+export async function waitForSignedFile(
+  version,
+  {
+    deadline,
+    now = Date.now,
+    sleep = (ms) => new Promise((r) => setTimeout(r, ms)),
+    get = fetch
+  } = {}
+) {
   for (;;) {
     const res = await get(versionUrl(version))
     if (res.ok) {
@@ -52,22 +61,35 @@ export async function waitForSignedFile(version, { deadline, now = Date.now, sle
 }
 
 async function main() {
-  const arg = (name) => process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3)
+  const arg = (name) =>
+    process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3)
   const tag = arg("tag")
   const out = arg("out")
   const waitMinutes = Number(arg("wait-minutes") ?? 0)
   if (!tag || !out || !Number.isFinite(waitMinutes) || waitMinutes < 0) {
-    console.error("Pass --tag=<release tag>, --out=<file> and optionally --wait-minutes=<n>.")
+    console.error(
+      "Pass --tag=<release tag>, --out=<file> and optionally --wait-minutes=<n>."
+    )
     process.exit(2)
   }
   const version = tag.replace(/^v/, "")
-  console.log(`Waiting up to ${waitMinutes} min for Mozilla to sign ${version}...`)
-  const file = await waitForSignedFile(version, { deadline: Date.now() + waitMinutes * 60_000 })
-  if (!file) throw new Error(`AMO has not signed ${version} within ${waitMinutes} min (held for manual review?). Rerun this job once it is approved.`)
+  console.log(
+    `Waiting up to ${waitMinutes} min for Mozilla to sign ${version}...`
+  )
+  const file = await waitForSignedFile(version, {
+    deadline: Date.now() + waitMinutes * 60_000
+  })
+  if (!file)
+    throw new Error(
+      `AMO has not signed ${version} within ${waitMinutes} min (held for manual review?). Rerun this job once it is approved.`
+    )
   const download = await fetch(file.url)
   if (!download.ok) throw new Error(`Download failed: ${download.status}`)
   const bytes = Buffer.from(await download.arrayBuffer())
-  if (sha256(bytes) !== file.sha256) throw new Error("The signed package does not match the SHA-256 AMO publishes")
+  if (sha256(bytes) !== file.sha256)
+    throw new Error(
+      "The signed package does not match the SHA-256 AMO publishes"
+    )
   writeFileSync(out, bytes)
   console.log(`Saved ${out}: the package Mozilla signed for ${version}.`)
 }

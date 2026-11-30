@@ -1,4 +1,5 @@
 import { create } from "zustand"
+
 import { LEFT_INLINE_QUERY } from "~src/hooks/useMediaQuery"
 
 /**
@@ -76,7 +77,8 @@ interface UIState {
 export type ScrollMode = "top" | "ifNeeded"
 
 function leftPanelIsDrawer(): boolean {
-  if (typeof window === "undefined" || typeof window.matchMedia !== "function") return true
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function")
+    return true
   return !window.matchMedia(LEFT_INLINE_QUERY).matches
 }
 
@@ -86,31 +88,43 @@ export const useUIStore = create<UIState>((set) => ({
   setLeftDrawerOpen: (leftDrawerOpen) => set({ leftDrawerOpen }),
   setRightDrawerOpen: (rightDrawerOpen) => set({ rightDrawerOpen }),
   toggleLeftDrawer: () => set((s) => ({ leftDrawerOpen: !s.leftDrawerOpen })),
-  toggleRightDrawer: () => set((s) => ({ rightDrawerOpen: !s.rightDrawerOpen })),
+  toggleRightDrawer: () =>
+    set((s) => ({ rightDrawerOpen: !s.rightDrawerOpen })),
   closeDrawers: () => set({ leftDrawerOpen: false, rightDrawerOpen: false }),
 
   creating: null,
   // Creating happens in the sidebar, so open its drawer, but only while the
   // sidebar IS a drawer: set at a wide width, the flag would linger
   // and pop the drawer open the moment the window is narrowed.
-  startCreate: (creating) => set({ creating, ...(leftPanelIsDrawer() ? { leftDrawerOpen: true } : {}) }),
+  startCreate: (creating) =>
+    set({ creating, ...(leftPanelIsDrawer() ? { leftDrawerOpen: true } : {}) }),
   endCreate: () => set({ creating: null }),
 
   scrollTarget: null,
   requestScrollToCategory: (categoryId, mode = "top") =>
-    set((s) => ({ scrollTarget: { categoryId, nonce: (s.scrollTarget?.nonce ?? 0) + 1, mode } })),
+    set((s) => ({
+      scrollTarget: {
+        categoryId,
+        nonce: (s.scrollTarget?.nonce ?? 0) + 1,
+        mode
+      }
+    })),
 
   namingGroupIn: null,
   startNamingGroup: (namingGroupIn) => set({ namingGroupIn }),
   endNamingGroup: () => set({ namingGroupIn: null }),
 
   spaceNamingRequest: 0,
-  requestSpaceNaming: () => set((s) => ({ spaceNamingRequest: s.spaceNamingRequest + 1 })),
+  requestSpaceNaming: () =>
+    set((s) => ({ spaceNamingRequest: s.spaceNamingRequest + 1 })),
 
   saveAllOpen: false,
   setSaveAllOpen: (saveAllOpen) => set({ saveAllOpen }),
   shortcutsOpen: false,
   setShortcutsOpen: (shortcutsOpen) => set({ shortcutsOpen }),
   flashTarget: null,
-  flash: (kind, id) => set((s) => ({ flashTarget: { kind, id, nonce: (s.flashTarget?.nonce ?? 0) + 1 } })),
+  flash: (kind, id) =>
+    set((s) => ({
+      flashTarget: { kind, id, nonce: (s.flashTarget?.nonce ?? 0) + 1 }
+    }))
 }))

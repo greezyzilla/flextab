@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, vi } from "vitest";
+import { afterAll, beforeAll, vi } from "vitest"
 
 /**
  * For a test file that opens app tooltips: Radix's tooltip arrow measures itself
@@ -8,13 +8,16 @@ import { afterAll, beforeAll, vi } from "vitest";
  */
 export function stubResizeObserver() {
   beforeAll(() => {
-    vi.stubGlobal("ResizeObserver", class {
-      observe() {}
-      unobserve() {}
-      disconnect() {}
-    });
-  });
-  afterAll(() => vi.unstubAllGlobals());
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      }
+    )
+  })
+  afterAll(() => vi.unstubAllGlobals())
 }
 
 /**
@@ -22,15 +25,20 @@ export function stubResizeObserver() {
  * ResizeObserver when one exists (TabUrl, MiddleText): stub, open the tooltip,
  * check it, unstub, before anything re-renders those cards.
  */
-export async function withResizeObserver<T>(step: () => Promise<T>): Promise<T> {
-  vi.stubGlobal("ResizeObserver", class {
-    observe() {}
-    unobserve() {}
-    disconnect() {}
-  });
+export async function withResizeObserver<T>(
+  step: () => Promise<T>
+): Promise<T> {
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    }
+  )
   try {
-    return await step();
+    return await step()
   } finally {
-    vi.unstubAllGlobals();
+    vi.unstubAllGlobals()
   }
 }

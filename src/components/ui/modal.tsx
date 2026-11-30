@@ -1,17 +1,18 @@
 // The one modal family (docs/modal-standard.md). Every modal renders through these parts,
 // so anatomy, sizes, spacing, type, buttons and focus are the same everywhere. Call sites pass
 // content, never spacing classes.
-import * as React from "react"
-import { Icon } from "~src/components/ui/icon"
-import * as DialogPrimitive from "@radix-ui/react-dialog"
 import * as AlertDialogPrimitive from "@radix-ui/react-alert-dialog"
+import * as DialogPrimitive from "@radix-ui/react-dialog"
 import { TriangleAlert, X } from "lucide-react"
-import { cn } from "~src/lib/utils"
+import * as React from "react"
+
 import { Button } from "~src/components/ui/button"
+import { Checkbox } from "~src/components/ui/checkbox"
+import { Icon } from "~src/components/ui/icon"
 import { Label } from "~src/components/ui/label"
 import { RadioGroupItem } from "~src/components/ui/radio-group"
-import { Checkbox } from "~src/components/ui/checkbox"
 import { TextLink } from "~src/components/ui/text-link"
+import { cn } from "~src/lib/utils"
 
 export type ModalKind = "dialog" | "alert"
 export type ModalSize = "s" | "m" | "l"
@@ -19,17 +20,29 @@ export type ModalSize = "s" | "m" | "l"
  *  modal itself, for a passive sheet where no control should be highlighted before use. */
 export type ModalFocus = "auto" | "cancel" | "close" | "primary" | "dialog"
 
-const SIZE: Record<ModalSize, string> = { s: "w-[400px]", m: "w-[480px]", l: "w-[720px]" }
+const SIZE: Record<ModalSize, string> = {
+  s: "w-[400px]",
+  m: "w-[480px]",
+  l: "w-[720px]"
+}
 
-const ModalContext = React.createContext<{ kind: ModalKind; dismissible: boolean }>({ kind: "dialog", dismissible: true })
+const ModalContext = React.createContext<{
+  kind: ModalKind
+  dismissible: boolean
+}>({ kind: "dialog", dismissible: true })
 
-const TEXT_FIELD = 'input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([disabled]), textarea:not([disabled])'
+const TEXT_FIELD =
+  'input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([disabled]), textarea:not([disabled])'
 
 /**
  * Focus on open (§8): a text field, else Cancel in an alert, else the selected (or first) radio,
  * else a primary that does not destroy, else Cancel, else the close button.
  */
-export function modalFocusTarget(root: HTMLElement, rule: ModalFocus, kind: ModalKind): HTMLElement | null {
+export function modalFocusTarget(
+  root: HTMLElement,
+  rule: ModalFocus,
+  kind: ModalKind
+): HTMLElement | null {
   const q = (s: string) => root.querySelector<HTMLElement>(s)
   const cancel = q("[data-modal-cancel]:not([disabled])")
   const primary = q("[data-modal-primary]:not([disabled])")
@@ -41,7 +54,9 @@ export function modalFocusTarget(root: HTMLElement, rule: ModalFocus, kind: Moda
   const field = q(TEXT_FIELD)
   if (field) return field
   if (kind === "alert" && cancel) return cancel
-  const radio = q('[role="radio"][data-state="checked"]:not([disabled])') ?? q('[role="radio"]:not([disabled])')
+  const radio =
+    q('[role="radio"][data-state="checked"]:not([disabled])') ??
+    q('[role="radio"]:not([disabled])')
   if (radio) return radio
   if (primary && primary.dataset.modalTone !== "destructive") return primary
   return cancel ?? close
@@ -68,7 +83,14 @@ export function isInsideModal(target: EventTarget | null): boolean {
 }
 
 export function Modal({
-  kind, size, open, onOpenChange, dirty = false, dismissible = true, initialFocus = "auto", children,
+  kind,
+  size,
+  open,
+  onOpenChange,
+  dirty = false,
+  dismissible = true,
+  initialFocus = "auto",
+  children
 }: {
   kind: ModalKind
   size: ModalSize
@@ -87,7 +109,8 @@ export function Modal({
   // modal, before Radix moves focus inside (its focus scope runs in effects, after this render).
   const returnTo = React.useRef<HTMLElement | null>(null)
   const wasOpen = React.useRef(false)
-  if (open && !wasOpen.current) returnTo.current = openerOf(document.activeElement)
+  if (open && !wasOpen.current)
+    returnTo.current = openerOf(document.activeElement)
   wasOpen.current = open
   const contentProps = {
     "data-modal": "",
@@ -95,9 +118,10 @@ export function Modal({
       // Centred by margin, not transform: the open/close animation owns transform, and a
       // translate here would be overwritten mid-animation (the modal flew in from the bottom right).
       "fixed inset-0 z-[100] m-auto h-fit",
-      SIZE[size], "max-w-[calc(100vw-32px)] max-h-[85vh] flex flex-col gap-4 p-5",
+      SIZE[size],
+      "max-w-[calc(100vw-32px)] max-h-[85vh] flex flex-col gap-4 p-5",
       "rounded-xl border border-ink/10 bg-black-900 text-fg font-sans shadow-[0_18px_50px_-16px_rgba(0,0,0,0.6)] outline-none",
-      "duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:slide-out-to-bottom-4 data-[state=open]:slide-in-from-bottom-4",
+      "duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:slide-out-to-bottom-4 data-[state=open]:slide-in-from-bottom-4"
     ),
     onOpenAutoFocus: (e: Event) => {
       e.preventDefault()
@@ -106,10 +130,21 @@ export function Modal({
     },
     onCloseAutoFocus: (e: Event) => {
       const el = returnTo.current
-      if (el && el.isConnected && el !== document.body) { e.preventDefault(); el.focus() }
+      if (el && el.isConnected && el !== document.body) {
+        e.preventDefault()
+        el.focus()
+      }
     },
-    onEscapeKeyDown: (e: KeyboardEvent) => { if (!dismissible) e.preventDefault() },
-    ...(kind === "dialog" ? { onPointerDownOutside: (e: Event) => { if (dirty || !dismissible) e.preventDefault() } } : {}),
+    onEscapeKeyDown: (e: KeyboardEvent) => {
+      if (!dismissible) e.preventDefault()
+    },
+    ...(kind === "dialog"
+      ? {
+          onPointerDownOutside: (e: Event) => {
+            if (dirty || !dismissible) e.preventDefault()
+          }
+        }
+      : {})
   }
   return (
     <P.Root open={open} onOpenChange={onOpenChange}>
@@ -119,7 +154,8 @@ export function Modal({
           <ModalContext.Provider value={{ kind, dismissible }}>
             {children}
             {kind === "dialog" && dismissible && (
-              <DialogPrimitive.Close data-modal-close
+              <DialogPrimitive.Close
+                data-modal-close
                 className="absolute right-3.5 top-3.5 flex h-7 w-7 items-center justify-center rounded-md text-fg-subtle outline-none transition-colors hover:bg-ink/10 hover:text-fg focus-visible:ring-1 focus-visible:ring-ring">
                 <Icon icon={X} size="md" />
                 <span className="sr-only">Close</span>
@@ -132,13 +168,29 @@ export function Modal({
   )
 }
 
-export function ModalHeader({ title, description }: { title: React.ReactNode; description?: React.ReactNode }) {
+export function ModalHeader({
+  title,
+  description
+}: {
+  title: React.ReactNode
+  description?: React.ReactNode
+}) {
   const { kind, dismissible } = React.useContext(ModalContext)
   const P = kind === "alert" ? AlertDialogPrimitive : DialogPrimitive
   return (
-    <div className={cn("flex flex-col gap-1.5 shrink-0", kind === "dialog" && dismissible && "pr-8")}>
-      <P.Title className="text-base font-semibold leading-6 text-fg">{title}</P.Title>
-      {description !== undefined && <P.Description className="text-sm leading-5 text-fg-muted">{description}</P.Description>}
+    <div
+      className={cn(
+        "flex flex-col gap-1.5 shrink-0",
+        kind === "dialog" && dismissible && "pr-8"
+      )}>
+      <P.Title className="text-base font-semibold leading-6 text-fg">
+        {title}
+      </P.Title>
+      {description !== undefined && (
+        <P.Description className="text-sm leading-5 text-fg-muted">
+          {description}
+        </P.Description>
+      )}
     </div>
   )
 }
@@ -157,20 +209,46 @@ export function ModalBody({ children }: { children: React.ReactNode }) {
     return () => ro.disconnect()
   }, [])
   return (
-    <div ref={ref} data-scrolls={scrolls || undefined}
-      className={cn("-mx-5 flex min-h-0 flex-col gap-4 overflow-y-auto px-5", scrolls && "border-y border-line py-4")}>
+    <div
+      ref={ref}
+      data-scrolls={scrolls || undefined}
+      className={cn(
+        "-mx-5 flex min-h-0 flex-col gap-4 overflow-y-auto px-5",
+        scrolls && "border-y border-line py-4"
+      )}>
       {children}
     </div>
   )
 }
 
 /** Items that belong together: 8px apart (§5). */
-export function ModalGroup({ children, label }: { children: React.ReactNode; label?: string }) {
-  return <div role={label ? "group" : undefined} aria-label={label} className="flex flex-col gap-2">{children}</div>
+export function ModalGroup({
+  children,
+  label
+}: {
+  children: React.ReactNode
+  label?: string
+}) {
+  return (
+    <div
+      role={label ? "group" : undefined}
+      aria-label={label}
+      className="flex flex-col gap-2">
+      {children}
+    </div>
+  )
 }
 
 /** A field caption and its control: 6px apart (§5). */
-export function ModalField({ label, htmlFor, children }: { label: React.ReactNode; htmlFor?: string; children: React.ReactNode }) {
+export function ModalField({
+  label,
+  htmlFor,
+  children
+}: {
+  label: React.ReactNode
+  htmlFor?: string
+  children: React.ReactNode
+}) {
   return (
     <div className="flex flex-col gap-1.5">
       <Label htmlFor={htmlFor}>{label}</Label>
@@ -195,7 +273,13 @@ export type ModalPrimary = {
  * Footer (§7): [start] … [Cancel] [Primary]. Cancel closes; the primary never closes by itself,
  * the caller decides (it may validate or wait).
  */
-export function ModalFooter({ start, cancel = "Cancel", cancelDisabled, primary, quiet = false }: {
+export function ModalFooter({
+  start,
+  cancel = "Cancel",
+  cancelDisabled,
+  primary,
+  quiet = false
+}: {
   start?: React.ReactNode
   cancel?: React.ReactNode | false
   cancelDisabled?: boolean
@@ -208,22 +292,46 @@ export function ModalFooter({ start, cancel = "Cancel", cancelDisabled, primary,
   quiet?: boolean
 }) {
   const { kind, dismissible } = React.useContext(ModalContext)
-  const CancelPrimitive = kind === "alert" ? AlertDialogPrimitive.Cancel : DialogPrimitive.Close
+  const CancelPrimitive =
+    kind === "alert" ? AlertDialogPrimitive.Cancel : DialogPrimitive.Close
   return (
     <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
-      {start && <div className="mr-auto flex min-w-0 items-center text-xs text-fg-subtle">{start}</div>}
+      {start && (
+        <div className="mr-auto flex min-w-0 items-center text-xs text-fg-subtle">
+          {start}
+        </div>
+      )}
       {cancel !== false && dismissible && (
         <CancelPrimitive asChild>
-          <Button type="button" variant={quiet ? "ghost" : "secondary"} data-modal-cancel disabled={cancelDisabled}>{cancel}</Button>
+          <Button
+            type="button"
+            variant={quiet ? "ghost" : "secondary"}
+            data-modal-cancel
+            disabled={cancelDisabled}>
+            {cancel}
+          </Button>
         </CancelPrimitive>
       )}
       {primary && (
-        <Button type="button" variant={primary.tone === "destructive" ? "destructive" : quiet ? "secondary" : "default"}
+        <Button
+          type="button"
+          variant={
+            primary.tone === "destructive"
+              ? "destructive"
+              : quiet
+                ? "secondary"
+                : "default"
+          }
           className={quiet ? "min-w-28" : undefined}
-          data-modal-primary data-modal-tone={primary.tone ?? "primary"} disabled={primary.disabled} onClick={primary.onClick}>
+          data-modal-primary
+          data-modal-tone={primary.tone ?? "primary"}
+          disabled={primary.disabled}
+          onClick={primary.onClick}>
           {/* A primary that turns destructive gains an icon, so the change shows even
               when the accent is red like the destructive fill. */}
-          {primary.tone === "destructive" && <Icon icon={TriangleAlert} size="md" data-modal-danger-icon="" />}
+          {primary.tone === "destructive" && (
+            <Icon icon={TriangleAlert} size="md" data-modal-danger-icon="" />
+          )}
           {primary.label}
         </Button>
       )}
@@ -232,30 +340,66 @@ export function ModalFooter({ start, cancel = "Cancel", cancelDisabled, primary,
 }
 
 /** A footer-start action (§7): reads as an action, underline visible at rest. */
-export const ModalLink = React.forwardRef<HTMLButtonElement, React.ButtonHTMLAttributes<HTMLButtonElement>>(
-  ({ className, ...props }, ref) => <TextLink ref={ref} tone="muted" size="sm" className={className} {...props} />)
+export const ModalLink = React.forwardRef<
+  HTMLButtonElement,
+  React.ButtonHTMLAttributes<HTMLButtonElement>
+>(({ className, ...props }, ref) => (
+  <TextLink ref={ref} tone="muted" size="sm" className={className} {...props} />
+))
 ModalLink.displayName = "ModalLink"
 
 /** A radio choice on one line (§6): 14px text, an optional count after a middle dot. */
-export function ModalRadio({ id, value, children, count, disabled }: {
-  id: string; value: string; children: React.ReactNode; count?: React.ReactNode; disabled?: boolean
+export function ModalRadio({
+  id,
+  value,
+  children,
+  count,
+  disabled
+}: {
+  id: string
+  value: string
+  children: React.ReactNode
+  count?: React.ReactNode
+  disabled?: boolean
 }) {
   return (
-    <Label htmlFor={id} className="flex min-h-6 cursor-pointer items-center gap-2.5 text-sm leading-5 text-fg">
+    <Label
+      htmlFor={id}
+      className="flex min-h-6 cursor-pointer items-center gap-2.5 text-sm leading-5 text-fg">
       <RadioGroupItem value={value} id={id} disabled={disabled} />
-      <span>{children}{count !== undefined && <span className="text-fg-subtle"> · {count}</span>}</span>
+      <span>
+        {children}
+        {count !== undefined && (
+          <span className="text-fg-subtle"> · {count}</span>
+        )}
+      </span>
     </Label>
   )
 }
 
 /** A checkbox choice on one line (§6): 14px text, laid out like ModalRadio. */
-export function ModalCheckbox({ checked, onCheckedChange, disabled, children }: {
-  checked: boolean; onCheckedChange: (checked: boolean) => void; disabled?: boolean; children: React.ReactNode
+export function ModalCheckbox({
+  checked,
+  onCheckedChange,
+  disabled,
+  children
+}: {
+  checked: boolean
+  onCheckedChange: (checked: boolean) => void
+  disabled?: boolean
+  children: React.ReactNode
 }) {
   const id = React.useId()
   return (
-    <Label htmlFor={id} className="flex min-h-6 cursor-pointer items-center gap-2.5 text-sm leading-5 text-fg">
-      <Checkbox id={id} checked={checked} disabled={disabled} onChange={(e) => onCheckedChange(e.target.checked)} />
+    <Label
+      htmlFor={id}
+      className="flex min-h-6 cursor-pointer items-center gap-2.5 text-sm leading-5 text-fg">
+      <Checkbox
+        id={id}
+        checked={checked}
+        disabled={disabled}
+        onChange={(e) => onCheckedChange(e.target.checked)}
+      />
       <span>{children}</span>
     </Label>
   )
@@ -266,22 +410,49 @@ export function ModalCheckbox({ checked, onCheckedChange, disabled, children }: 
  * accent, a destroying choice included: its label says what it removes and the destructive primary
  * carries the red (danger-standard §3). A second red on the card told no one anything new.
  */
-export function ModalOptionCard({ id, value, selected, title, hint, aside, disabled }: {
-  id: string; value: string; selected: boolean; title: React.ReactNode; hint?: React.ReactNode
-  aside?: React.ReactNode; disabled?: boolean
+export function ModalOptionCard({
+  id,
+  value,
+  selected,
+  title,
+  hint,
+  aside,
+  disabled
+}: {
+  id: string
+  value: string
+  selected: boolean
+  title: React.ReactNode
+  hint?: React.ReactNode
+  aside?: React.ReactNode
+  disabled?: boolean
 }) {
   return (
-    <Label htmlFor={id}
+    <Label
+      htmlFor={id}
       className={cn(
         "flex cursor-pointer items-start gap-2.5 rounded-lg border px-4 py-2.5 transition-colors",
-        selected ? "border-[var(--accent)] bg-[var(--accent-subtle)]" : "border-ink/10 hover:bg-ink/[0.03]",
+        selected
+          ? "border-[var(--accent)] bg-[var(--accent-subtle)]"
+          : "border-ink/10 hover:bg-ink/[0.03]"
       )}>
-      <RadioGroupItem value={value} id={id} className="mt-0.5" disabled={disabled} />
+      <RadioGroupItem
+        value={value}
+        id={id}
+        className="mt-0.5"
+        disabled={disabled}
+      />
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="text-sm leading-5 text-fg">{title}</span>
-        {hint && <span className="text-xs leading-4 text-fg-subtle">{hint}</span>}
+        {hint && (
+          <span className="text-xs leading-4 text-fg-subtle">{hint}</span>
+        )}
       </span>
-      {aside && <span className="shrink-0 self-center text-xs text-fg-subtle">{aside}</span>}
+      {aside && (
+        <span className="shrink-0 self-center text-xs text-fg-subtle">
+          {aside}
+        </span>
+      )}
     </Label>
   )
 }

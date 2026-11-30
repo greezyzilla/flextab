@@ -31,7 +31,9 @@ const onKeyUp = (e: KeyboardEvent) => {
 }
 const onPointer = (e: PointerEvent) => set(e.altKey)
 const reset = () => set(false)
-const onVisibility = () => { if (document.visibilityState === "hidden") reset() }
+const onVisibility = () => {
+  if (document.visibilityState === "hidden") reset()
+}
 
 function subscribe(listener: () => void) {
   if (listeners.size === 0) {
@@ -61,7 +63,10 @@ const getNotHeld = () => false
 
 /** True while Alt is held; always false (and no listeners) when not enabled. */
 export function useAltHeld(enabled: boolean): boolean {
-  return useSyncExternalStore(enabled ? subscribe : subscribeNone, enabled ? getHeld : getNotHeld)
+  return useSyncExternalStore(
+    enabled ? subscribe : subscribeNone,
+    enabled ? getHeld : getNotHeld
+  )
 }
 
 /** Mark this card as the one Alt is aimed at while `active`. */
@@ -69,6 +74,8 @@ export function useArmAlt(active: boolean) {
   useEffect(() => {
     if (!active) return
     armed++
-    return () => { armed-- }
+    return () => {
+      armed--
+    }
   }, [active])
 }

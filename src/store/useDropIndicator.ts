@@ -1,4 +1,5 @@
 import { create } from "zustand"
+
 import type { Edge } from "~src/services/moveTo"
 
 /**
@@ -19,5 +20,5 @@ export const useDropIndicator = create<DropIndicatorState>((set, get) => ({
   show: (zone, edge) => {
     if (get().zone === zone && get().edge === edge) return
     set({ zone, edge })
-  },
+  }
 }))

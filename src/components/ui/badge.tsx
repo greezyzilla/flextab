@@ -1,5 +1,5 @@
-import * as React from "react"
 import { cva, type VariantProps } from "class-variance-authority"
+import * as React from "react"
 
 import { cn } from "~src/lib/utils"
 
@@ -17,25 +17,27 @@ const badgeVariants = cva(
         secondary:
           "border-transparent bg-secondary text-secondary-foreground hover:bg-secondary/80",
         outline: "border-ink/10 text-fg-subtle",
-        accent: "border-transparent bg-[color-mix(in_srgb,var(--accent-subtle)_50%,transparent)] text-fg-accent",
+        accent:
+          "border-transparent bg-[color-mix(in_srgb,var(--accent-subtle)_50%,transparent)] text-fg-accent",
         success: "border-transparent bg-green-500/20 text-success",
-        warning: "border-transparent bg-yellow-500/15 text-caution",
+        warning: "border-transparent bg-yellow-500/15 text-caution"
       },
       size: {
         default: "px-2.5 py-0.5 text-xs",
         // A small label beside a title: regular weight, so it never outweighs the title.
-        sm: "px-1.5 py-0.5 text-count font-normal",
-      },
+        sm: "px-1.5 py-0.5 text-count font-normal"
+      }
     },
     defaultVariants: {
       variant: "default",
-      size: "default",
-    },
+      size: "default"
+    }
   }
 )
 
 export interface BadgeProps
-  extends React.HTMLAttributes<HTMLDivElement>,
+  extends
+    React.HTMLAttributes<HTMLDivElement>,
     VariantProps<typeof badgeVariants> {}
 
 /**
@@ -45,7 +47,9 @@ export interface BadgeProps
  */
 function Badge({ className, variant, size, children, ...props }: BadgeProps) {
   return (
-    <div className={cn(badgeVariants({ variant, size }), "max-w-full", className)} {...props}>
+    <div
+      className={cn(badgeVariants({ variant, size }), "max-w-full", className)}
+      {...props}>
       <span className="min-w-0 truncate">{children}</span>
     </div>
   )

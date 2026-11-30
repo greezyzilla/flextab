@@ -1,4 +1,5 @@
 import type { LucideIcon } from "lucide-react"
+
 import { cn } from "~src/lib/utils"
 import { useSettingsStore } from "~src/store/useSettingsStore"
 
@@ -26,7 +27,7 @@ const SIZE: Record<IconSize, string> = {
   lg: "h-5 w-5",
   xl: "h-6 w-6",
   badge: "h-2 w-2",
-  "badge-lg": "h-[11px] w-[11px]",
+  "badge-lg": "h-[11px] w-[11px]"
 }
 
 /** A badge glyph is only a few pixels wide; at the regular weight it would fade. */
@@ -36,7 +37,13 @@ const BADGE_STROKE = 3.5
 export const ICON_STROKES = { thin: 1.5, regular: 1.75, bold: 2 } as const
 export type IconWeight = keyof typeof ICON_STROKES
 
-export function Icon({ icon: Glyph, size = "sm", className, label, ...data }: {
+export function Icon({
+  icon: Glyph,
+  size = "sm",
+  className,
+  label,
+  ...data
+}: {
   icon: LucideIcon
   size?: IconSize
   /** Colour, rotation, placement. Never a size or a stroke: those come from the scale and Settings. */
@@ -51,7 +58,9 @@ export function Icon({ icon: Glyph, size = "sm", className, label, ...data }: {
   return (
     <Glyph
       className={cn("shrink-0", SIZE[size], className)}
-      strokeWidth={badge ? BADGE_STROKE : ICON_STROKES[weight] ?? ICON_STROKES.regular}
+      strokeWidth={
+        badge ? BADGE_STROKE : (ICON_STROKES[weight] ?? ICON_STROKES.regular)
+      }
       aria-hidden={label ? undefined : true}
       aria-label={label}
       role={label ? "img" : undefined}

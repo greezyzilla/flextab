@@ -21,14 +21,14 @@ A call site only **places** a component. It never styles it.
 `className` on a shared component may carry placement only: how the component sits in its
 parent.
 
-| Allowed | Classes |
-|---|---|
+| Allowed                     | Classes                                                                                           |
+| --------------------------- | ------------------------------------------------------------------------------------------------- |
 | Flex or grid item behaviour | `flex-1`, `flex-auto`, `flex-none`, `grow`, `shrink`, `shrink-0`, `basis-*`, `min-w-0`, `min-h-0` |
-| Alignment and order | `self-*`, `justify-self-*`, `place-self-*`, `order-*` |
-| Grid position | `col-span-*`, `col-start-*`, `row-span-*`, ... |
-| Positioning | `relative`, `absolute`, `sticky`, `inset-*`, `top-*`, `left-*`, `z-*` |
-| Hooks for children | `group`, `peer` |
-| A cap in % of the parent | `max-w-[40%]`: how much of its row it may take (a fixed cap such as `max-w-[12rem]` is a look) |
+| Alignment and order         | `self-*`, `justify-self-*`, `place-self-*`, `order-*`                                             |
+| Grid position               | `col-span-*`, `col-start-*`, `row-span-*`, ...                                                    |
+| Positioning                 | `relative`, `absolute`, `sticky`, `inset-*`, `top-*`, `left-*`, `z-*`                             |
+| Hooks for children          | `group`, `peer`                                                                                   |
+| A cap in % of the parent    | `max-w-[40%]`: how much of its row it may take (a fixed cap such as `max-w-[12rem]` is a look)    |
 
 Everything else is a look and belongs in the component. That includes three cases that are easy to
 mistake for placement:
@@ -53,11 +53,11 @@ and no arbitrary px, type size or radius (`py-[11px]`, `text-[15px]`, `rounded-[
 
 `tailwind.config.js` names the values that are not on Tailwind's scale:
 
-| Kind | Tokens |
-|---|---|
-| Type (size with its own line height) | `text-count` 10/15, `text-caption` 11/16, `text-item` 13/20, `text-popup-meta` 13/18, `text-popup` 15/22, `text-popup-title` 19/24, `text-display` 3.25rem/1.02 |
-| Radius (the popup's own scale; it does not follow Roundness) | `rounded-popup` 14, `rounded-popup-tile` 13, `rounded-popup-item` 10 |
-| One-off geometry | `preview:` (1440px breakpoint), `min-h-group-head`, `max-h-popup-list`, `shadow-float`, `backdrop-blur-overlay` |
+| Kind                                                         | Tokens                                                                                                                                                          |
+| ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Type (size with its own line height)                         | `text-count` 10/15, `text-caption` 11/16, `text-item` 13/20, `text-popup-meta` 13/18, `text-popup` 15/22, `text-popup-title` 19/24, `text-display` 3.25rem/1.02 |
+| Radius (the popup's own scale; it does not follow Roundness) | `rounded-popup` 14, `rounded-popup-tile` 13, `rounded-popup-item` 10                                                                                            |
+| One-off geometry                                             | `preview:` (1440px breakpoint), `min-h-group-head`, `max-h-popup-list`, `shadow-float`, `backdrop-blur-overlay`                                                 |
 
 A type token carries its line height, so no text inherits one by accident. Name a token by role,
 and check it does not collide with a colour name (`row` is a colour, so `text-row` would also

@@ -1,5 +1,5 @@
-import * as React from "react"
 import { cva } from "class-variance-authority"
+import * as React from "react"
 
 import { cn } from "~src/lib/utils"
 
@@ -27,7 +27,8 @@ export const TREE_LABEL_BOX = `flex items-center gap-2 ${DENSITY_ROW_PY} text-le
  * On a row: its ring while its label (marked data-row-label) has keyboard focus, so the ring is the
  * row's own box, its other controls included (tree rows, the Settings nav).
  */
-export const TREE_ROW_FOCUS = "has-[[data-row-label]:focus-visible]:ring-1 has-[[data-row-label]:focus-visible]:ring-ring"
+export const TREE_ROW_FOCUS =
+  "has-[[data-row-label]:focus-visible]:ring-1 has-[[data-row-label]:focus-visible]:ring-ring"
 
 /** The top-level row's name, shared with the Settings nav's links. */
 export const TREE_ROW_TEXT = "font-sans text-item font-medium truncate"
@@ -36,14 +37,14 @@ const treeRowVariants = cva("", {
   variants: {
     level: {
       project: TREE_LABEL_BOX,
-      category: `flex items-center gap-2 pl-7 pr-1 ${DENSITY_ROW_PY} rounded-md text-left outline-none`,
-    },
-  },
+      category: `flex items-center gap-2 pl-7 pr-1 ${DENSITY_ROW_PY} rounded-md text-left outline-none`
+    }
+  }
 })
 
 const NAME = {
   project: `flex-1 ${TREE_ROW_TEXT}`,
-  category: "flex-1 font-sans text-item truncate",
+  category: "flex-1 font-sans text-item truncate"
 } as const
 
 export interface TreeRowButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
@@ -51,12 +52,19 @@ export interface TreeRowButtonProps extends React.ButtonHTMLAttributes<HTMLButto
   icon: React.ReactNode
 }
 
-const TreeRowButton = React.forwardRef<HTMLButtonElement, TreeRowButtonProps>(({ level, icon, className, children, ...props }, ref) => (
-  <button ref={ref} type="button" data-row-label="" className={cn(treeRowVariants({ level }), className)} {...props}>
-    {icon}
-    <span className={NAME[level]}>{children}</span>
-  </button>
-))
+const TreeRowButton = React.forwardRef<HTMLButtonElement, TreeRowButtonProps>(
+  ({ level, icon, className, children, ...props }, ref) => (
+    <button
+      ref={ref}
+      type="button"
+      data-row-label=""
+      className={cn(treeRowVariants({ level }), className)}
+      {...props}>
+      {icon}
+      <span className={NAME[level]}>{children}</span>
+    </button>
+  )
+)
 TreeRowButton.displayName = "TreeRowButton"
 
 export { TreeRowButton }

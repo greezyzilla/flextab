@@ -1,6 +1,6 @@
-import * as React from "react"
 import * as TogglePrimitive from "@radix-ui/react-toggle"
 import { cva, type VariantProps } from "class-variance-authority"
+import * as React from "react"
 
 import { cn } from "~src/lib/utils"
 
@@ -16,20 +16,20 @@ const toggleVariants = cva(
         // An item inside a segmented tray (the tray is ToggleGroup variant="segmented").
         // Radius 3px = the tray's 6px minus its 2px padding and 1px border, so the corners nest.
         segmented:
-          "rounded-[3px] text-fg-subtle hover:bg-ink/[0.05] hover:text-fg-muted data-[state=on]:bg-ink/10 data-[state=on]:text-fg",
+          "rounded-[3px] text-fg-subtle hover:bg-ink/[0.05] hover:text-fg-muted data-[state=on]:bg-ink/10 data-[state=on]:text-fg"
       },
       size: {
         default: "h-9 px-2.5 min-w-9",
         sm: "h-8 px-3 min-w-8",
         lg: "h-10 px-3 min-w-10",
         // Square icon item for the 32px segmented tray: 26 + 2×2 padding + 2×1 border.
-        icon: "h-[26px] w-[26px] min-w-[26px] px-0",
-      },
+        icon: "h-[26px] w-[26px] min-w-[26px] px-0"
+      }
     },
     defaultVariants: {
       variant: "outline",
-      size: "sm",
-    },
+      size: "sm"
+    }
   }
 )
 

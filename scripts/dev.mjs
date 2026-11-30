@@ -26,27 +26,42 @@ export const OPT_IN = "ALLOW_REMOTE_DEV_API"
 const KEYS = ["PLASMO_PUBLIC_API_URL", "PLASMO_PUBLIC_API_HOST"]
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"])
 
-const flag = (argv, name) => argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3)
+const flag = (argv, name) =>
+  argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3)
 
 /** The env files `plasmo dev` reads, first match first. */
 export function devEnvFiles(argv, env) {
   const tag = flag(argv, "tag") || env.PLASMO_TAG || LOCAL_TAG
-  const browser = (flag(argv, "target") || env.PLASMO_TARGET || "chrome-mv3").split("-")[0]
+  const browser = (
+    flag(argv, "target") ||
+    env.PLASMO_TARGET ||
+    "chrome-mv3"
+  ).split("-")[0]
   const nodeEnv = "development" // plasmo dev sets it, whatever the shell says
   return [
     flag(argv, "env"),
-    `.env.${browser}.local`, `.env.${tag}.local`, `.env.${nodeEnv}.local`, ".env.local",
-    `.env.${browser}`, `.env.${tag}`, `.env.${nodeEnv}`, ".env",
+    `.env.${browser}.local`,
+    `.env.${tag}.local`,
+    `.env.${nodeEnv}.local`,
+    ".env.local",
+    `.env.${browser}`,
+    `.env.${tag}`,
+    `.env.${nodeEnv}`,
+    ".env"
   ].filter(Boolean)
 }
 
 /** Each checked key's value and where it came from: the shell wins, then the first file that sets it. */
 export function resolveDevEnv(env, files) {
   const out = {}
-  for (const key of KEYS) if (env[key] !== undefined) out[key] = { value: env[key], from: "the shell" }
+  for (const key of KEYS)
+    if (env[key] !== undefined)
+      out[key] = { value: env[key], from: "the shell" }
   for (const { name, contents } of files) {
     const parsed = parseEnv(contents)
-    for (const key of KEYS) if (!(key in out) && parsed[key] !== undefined) out[key] = { value: parsed[key], from: name }
+    for (const key of KEYS)
+      if (!(key in out) && parsed[key] !== undefined)
+        out[key] = { value: parsed[key], from: name }
   }
   return out
 }
@@ -65,14 +80,19 @@ export function devEnvProblems(resolved) {
   for (const key of ["PLASMO_PUBLIC_API_URL", "PLASMO_PUBLIC_API_HOST"]) {
     const r = resolved[key]
     if (!r) problems.push(`${key} is not set by the shell or any dev env file.`)
-    else if (!isLocal(r.value)) problems.push(`${key}=${r.value} (from ${r.from}) is not a localhost address.`)
+    else if (!isLocal(r.value))
+      problems.push(
+        `${key}=${r.value} (from ${r.from}) is not a localhost address.`
+      )
   }
   return problems
 }
 
 /** plasmo dev's arguments: the caller's, with the local tag unless one was given. */
 export function devArgs(argv, env) {
-  return flag(argv, "tag") || env.PLASMO_TAG ? argv : [...argv, `--tag=${LOCAL_TAG}`]
+  return flag(argv, "tag") || env.PLASMO_TAG
+    ? argv
+    : [...argv, `--tag=${LOCAL_TAG}`]
 }
 
 /** plasmo dev's env: the shell's, with the local build's name (the shell wins over env files). */
@@ -98,20 +118,32 @@ function main() {
   const problems = devEnvProblems(resolveDevEnv(process.env, files))
   const gate = devGate(problems, process.env)
   if (gate === "block") {
-    console.error(`\n${RED}✖ Dev blocked: this build would not be a local ${DEV_NAME}:${RESET}`)
+    console.error(
+      `\n${RED}✖ Dev blocked: this build would not be a local ${DEV_NAME}:${RESET}`
+    )
     for (const p of problems) console.error(`${RED}  • ${p}${RESET}`)
-    console.error(`\n  Fix .env.development (see .env.example) or unset the shell variable.`)
-    console.error(`${YELLOW}  To point dev at a remote API on purpose: ${OPT_IN}=1 npm run dev${RESET}\n`)
+    console.error(
+      `\n  Fix .env.development (see .env.example) or unset the shell variable.`
+    )
+    console.error(
+      `${YELLOW}  To point dev at a remote API on purpose: ${OPT_IN}=1 npm run dev${RESET}\n`
+    )
     process.exit(1)
   }
   if (gate === "warn") {
-    console.warn(`\n${YELLOW}⚠ ${OPT_IN}=1: dev runs against a remote API on purpose:${RESET}`)
+    console.warn(
+      `\n${YELLOW}⚠ ${OPT_IN}=1: dev runs against a remote API on purpose:${RESET}`
+    )
     for (const p of problems) console.warn(`${YELLOW}  • ${p}${RESET}`)
     console.warn("")
   }
   // Builds refuse while this lock is held (scripts/dev-lock.mjs).
   writeDevLock(process.cwd())
-  const result = spawnSync("npx", ["plasmo", "dev", ...devArgs(argv, process.env)], { stdio: "inherit", env: devEnv(process.env) })
+  const result = spawnSync(
+    "npx",
+    ["plasmo", "dev", ...devArgs(argv, process.env)],
+    { stdio: "inherit", env: devEnv(process.env) }
+  )
   removeDevLock(process.cwd())
   process.exit(result.status ?? 1)
 }

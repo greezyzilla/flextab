@@ -7,7 +7,7 @@
  * release that looks fine but points at nothing. This fails the build loudly
  * instead. Set ALLOW_LOCALHOST_BUILD=1 to bypass for local prod-bundle testing.
  */
-import { readFileSync, existsSync } from "node:fs"
+import { existsSync, readFileSync } from "node:fs"
 import { resolve } from "node:path"
 
 const RED = "\x1b[31m"
@@ -37,30 +37,46 @@ const apiHost = get("PLASMO_PUBLIC_API_HOST")
 const allowLocalhost = process.env.ALLOW_LOCALHOST_BUILD === "1"
 
 if (!apiUrl) {
-  errors.push("PLASMO_PUBLIC_API_URL is not set (create .env.production from .env.example).")
+  errors.push(
+    "PLASMO_PUBLIC_API_URL is not set (create .env.production from .env.example)."
+  )
 } else if (!allowLocalhost && /localhost|127\.0\.0\.1/.test(apiUrl)) {
-  errors.push(`PLASMO_PUBLIC_API_URL points at localhost ("${apiUrl}"). Set the deployed backend URL.`)
+  errors.push(
+    `PLASMO_PUBLIC_API_URL points at localhost ("${apiUrl}"). Set the deployed backend URL.`
+  )
 }
 
 if (!apiHost) {
-  errors.push("PLASMO_PUBLIC_API_HOST is not set (needed for manifest host_permissions).")
+  errors.push(
+    "PLASMO_PUBLIC_API_HOST is not set (needed for manifest host_permissions)."
+  )
 } else {
   if (!allowLocalhost && /localhost|127\.0\.0\.1/.test(apiHost)) {
-    errors.push(`PLASMO_PUBLIC_API_HOST points at localhost ("${apiHost}"). Set the deployed backend host.`)
+    errors.push(
+      `PLASMO_PUBLIC_API_HOST points at localhost ("${apiHost}"). Set the deployed backend host.`
+    )
   }
   if (apiHost.includes("*/*")) {
-    errors.push(`PLASMO_PUBLIC_API_HOST is too broad ("${apiHost}"). Scope it to the API host only.`)
+    errors.push(
+      `PLASMO_PUBLIC_API_HOST is too broad ("${apiHost}"). Scope it to the API host only.`
+    )
   }
   if (!apiHost.endsWith("/*")) {
-    errors.push(`PLASMO_PUBLIC_API_HOST must be a match pattern ending in /* (got "${apiHost}").`)
+    errors.push(
+      `PLASMO_PUBLIC_API_HOST must be a match pattern ending in /* (got "${apiHost}").`
+    )
   }
 }
 
 if (errors.length > 0) {
-  console.error(`\n${RED}✖ Build blocked — environment is not release-ready:${RESET}`)
+  console.error(
+    `\n${RED}✖ Build blocked — environment is not release-ready:${RESET}`
+  )
   for (const e of errors) console.error(`${RED}  • ${e}${RESET}`)
   if (/localhost|127\.0\.0\.1/.test(`${apiUrl}${apiHost}`)) {
-    console.error(`\n${YELLOW}  (For an intentional local prod-bundle test: ALLOW_LOCALHOST_BUILD=1 npm run build)${RESET}`)
+    console.error(
+      `\n${YELLOW}  (For an intentional local prod-bundle test: ALLOW_LOCALHOST_BUILD=1 npm run build)${RESET}`
+    )
   }
   console.error("")
   process.exit(1)

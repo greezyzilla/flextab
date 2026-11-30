@@ -1,6 +1,7 @@
 import { create } from "zustand"
-import type { SavedSpace } from "~src/types"
+
 import type { Conflict } from "~src/services/spacesMerge3"
+import type { SavedSpace } from "~src/types"
 
 // Drives the per-item merge resolver: shown when a 3-way reconcile (base vs
 // server vs local) finds true conflicts — same field edited differently on both
@@ -13,7 +14,12 @@ interface MergeConflictState {
   base: SavedSpace[] | null
   server: SavedSpace[]
   local: SavedSpace[]
-  open: (conflicts: Conflict[], base: SavedSpace[] | null, server: SavedSpace[], local: SavedSpace[]) => void
+  open: (
+    conflicts: Conflict[],
+    base: SavedSpace[] | null,
+    server: SavedSpace[],
+    local: SavedSpace[]
+  ) => void
   close: () => void
 }
 
@@ -23,6 +29,8 @@ export const useMergeConflict = create<MergeConflictState>((set) => ({
   base: null,
   server: [],
   local: [],
-  open: (conflicts, base, server, local) => set({ pending: true, conflicts, base, server, local }),
-  close: () => set({ pending: false, conflicts: [], base: null, server: [], local: [] }),
+  open: (conflicts, base, server, local) =>
+    set({ pending: true, conflicts, base, server, local }),
+  close: () =>
+    set({ pending: false, conflicts: [], base: null, server: [], local: [] })
 }))

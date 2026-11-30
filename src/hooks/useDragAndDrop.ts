@@ -1,9 +1,16 @@
+import { pointerWithin, rectIntersection } from "@dnd-kit/core"
+import type {
+  CollisionDetection,
+  DragEndEvent,
+  DragMoveEvent,
+  DragOverEvent,
+  DragStartEvent
+} from "@dnd-kit/core"
 import { useEffect, useRef, useState } from "react"
+import { toast } from "sonner"
+
+import { showUndoToast } from "~src/components/ui/sonner"
 import { describeAlsoSaved } from "~src/lib/savedUrlIndex"
-import { rectIntersection, pointerWithin } from "@dnd-kit/core"
-import type { DragStartEvent, DragEndEvent, DragOverEvent, DragMoveEvent, CollisionDetection } from "@dnd-kit/core"
-import type { SavedTab, SavedGroup } from "~src/types"
-import { useSavedSpacesStore } from "~src/store/useSavedSpacesStore"
 import {
   applyContainerDrop,
   applyDragEnd,
@@ -16,41 +23,79 @@ import {
   isDropTargetId,
   parseBoundaryDrop,
   parseContainerDrag,
-  type ContainerDrag,
+  type ContainerDrag
 } from "~src/services/dragDrop"
-import { toast } from "sonner"
-import { showUndoToast } from "~src/components/ui/sonner"
-import { useDropIndicator } from "~src/store/useDropIndicator"
-import { useContainerPreview, type ContainerPreview } from "~src/store/useContainerPreview"
-import { useSortPreview } from "~src/store/useSortPreview"
-import { commitPreview, groupPreview, tabPreview } from "~src/services/sortPreview"
+import {
+  isNoMove,
+  isOpenTabsZone,
+  moveOpenTab,
+  OPEN_PANEL_ZONE,
+  OPEN_TAB_ZONE,
+  OPEN_WINDOW_ZONE,
+  type OpenTabPreview,
+  type TabPlace
+} from "~src/services/moveOpenTab"
 import type { Edge } from "~src/services/moveTo"
-import { OPEN_PANEL_ZONE, OPEN_TAB_ZONE, OPEN_WINDOW_ZONE, isNoMove, isOpenTabsZone, moveOpenTab, type OpenTabPreview, type TabPlace } from "~src/services/moveOpenTab"
+import {
+  commitPreview,
+  groupPreview,
+  tabPreview
+} from "~src/services/sortPreview"
+import {
+  useContainerPreview,
+  type ContainerPreview
+} from "~src/store/useContainerPreview"
+import { useDropIndicator } from "~src/store/useDropIndicator"
 import { useOpenTabPreview } from "~src/store/useOpenTabPreview"
+import { useSavedSpacesStore } from "~src/store/useSavedSpacesStore"
+import { useSortPreview } from "~src/store/useSortPreview"
+import type { SavedGroup, SavedTab } from "~src/types"
 
-type PointerDragEvent = Pick<DragMoveEvent, "active" | "over" | "activatorEvent" | "delta">
+type PointerDragEvent = Pick<
+  DragMoveEvent,
+  "active" | "over" | "activatorEvent" | "delta"
+>
 
 /** What an Opened Tabs row or window header tells the drag about itself. */
-export interface OpenTabZoneData { windowId: number; index: number; label: string }
+export interface OpenTabZoneData {
+  windowId: number
+  index: number
+  label: string
+}
 /** What a dragged open tab tells about itself. */
-export interface OpenTabDragData extends TabPlace { name: string }
+export interface OpenTabDragData extends TabPlace {
+  name: string
+}
 
 /**
  * Where a dragged open tab would land in Opened Tabs: beside the row
  * under the pointer, on the side the pointer is on, or at the end of a window
  * whose header it is over. Null off Opened Tabs, or where it would not move.
  */
-function openTabSpot(event: PointerDragEvent): { slot: TabPlace; label: string; zone: string; edge: Edge | null } | null {
+function openTabSpot(
+  event: PointerDragEvent
+): { slot: TabPlace; label: string; zone: string; edge: Edge | null } | null {
   const over = event.over
   const from = event.active.data?.current as OpenTabDragData | undefined
   const data = over?.data?.current as OpenTabZoneData | undefined
-  if (typeof event.active.id !== "number" || !over || !from || !data) return null
+  if (typeof event.active.id !== "number" || !over || !from || !data)
+    return null
   const zone = over.id.toString()
   // The rows move aside while dragging, so the row's place now, not at drag start.
-  const live = typeof document === "undefined" ? null : document.querySelector(`[data-open-zone="${zone}"]`)?.getBoundingClientRect()
-  const edge = zone.startsWith(OPEN_TAB_ZONE) ? edgeAt(live?.height ? live : over.rect, pointerY(event)) : null
+  const live =
+    typeof document === "undefined"
+      ? null
+      : document
+          .querySelector(`[data-open-zone="${zone}"]`)
+          ?.getBoundingClientRect()
+  const edge = zone.startsWith(OPEN_TAB_ZONE)
+    ? edgeAt(live?.height ? live : over.rect, pointerY(event))
+    : null
   if (!edge && !zone.startsWith(OPEN_WINDOW_ZONE)) return null
-  const slot = { windowId: data.windowId, index: data.index + (edge === "after" ? 1 : 0) }
+  const slot = {
+    windowId: data.windowId,
+    index: data.index + (edge === "after" ? 1 : 0)
+  }
   return isNoMove(from, slot) ? null : { slot, label: data.label, zone, edge }
 }
 
@@ -59,7 +104,9 @@ function openTabSpot(event: PointerDragEvent): { slot: TabPlace; label: string; 
  * would land, or where it is (null). Undefined keeps the current preview: the
  * pointer is over the tab itself, already shown at its new spot.
  */
-function openTabPreviewAt(event: PointerDragEvent): OpenTabPreview | null | undefined {
+function openTabPreviewAt(
+  event: PointerDragEvent
+): OpenTabPreview | null | undefined {
   const id = event.active.id
   if (typeof id !== "number") return null
   if (event.over?.id === `${OPEN_TAB_ZONE}${id}`) return undefined
@@ -67,7 +114,14 @@ function openTabPreviewAt(event: PointerDragEvent): OpenTabPreview | null | unde
   const from = event.active.data?.current as OpenTabDragData | undefined
   // A window header takes the tab at its end and lights up, as a group card
   // does; the lists stay put, so the header never slides away under the pointer.
-  return spot?.edge && from ? { tabId: id, from: { windowId: from.windowId, index: from.index }, slot: spot.slot, label: spot.label } : null
+  return spot?.edge && from
+    ? {
+        tabId: id,
+        from: { windowId: from.windowId, index: from.index },
+        slot: spot.slot,
+        label: spot.label
+      }
+    : null
 }
 
 /**
@@ -76,10 +130,16 @@ function openTabPreviewAt(event: PointerDragEvent): OpenTabPreview | null | unde
  * so a drop there never reaches the workspace. Rects are read now, since the
  * rows move aside while dragging. Null: the pointer is not over the panel.
  */
-function openTabsCollision({ droppableContainers, droppableRects, pointerCoordinates }: Parameters<CollisionDetection>[0]): ReturnType<CollisionDetection> | null {
+function openTabsCollision({
+  droppableContainers,
+  droppableRects,
+  pointerCoordinates
+}: Parameters<CollisionDetection>[0]): ReturnType<CollisionDetection> | null {
   if (!pointerCoordinates) return null
   const { x, y } = pointerCoordinates
-  const zones = droppableContainers.filter((c) => isOpenTabsZone(c.id.toString()))
+  const zones = droppableContainers.filter((c) =>
+    isOpenTabsZone(c.id.toString())
+  )
   const rectOf = (c: (typeof zones)[number]) => {
     const r = c.node.current?.getBoundingClientRect()
     return r && r.height ? r : droppableRects.get(c.id)
@@ -87,17 +147,35 @@ function openTabsCollision({ droppableContainers, droppableRects, pointerCoordin
   const panel = zones.find((c) => c.id === OPEN_PANEL_ZONE)
   const p = panel && rectOf(panel)
   if (!p || x < p.left || x > p.right || y < p.top || y > p.bottom) return null
-  let best: { container: (typeof zones)[number]; distance: number; header: boolean } | null = null
+  let best: {
+    container: (typeof zones)[number]
+    distance: number
+    header: boolean
+  } | null = null
   for (const container of zones) {
     if (container === panel) continue
     const rect = rectOf(container)
     if (!rect || x < rect.left || x > rect.right) continue
-    const distance = y < rect.top ? rect.top - y : y > rect.bottom ? y - rect.bottom : 0
+    const distance =
+      y < rect.top ? rect.top - y : y > rect.bottom ? y - rect.bottom : 0
     // A stuck window header covers the rows scrolling under it: it wins a tie.
     const header = container.id.toString().startsWith(OPEN_WINDOW_ZONE)
-    if (distance <= 8 && (!best || distance < best.distance || (distance === best.distance && header && !best.header))) best = { container, distance, header }
+    if (
+      distance <= 8 &&
+      (!best ||
+        distance < best.distance ||
+        (distance === best.distance && header && !best.header))
+    )
+      best = { container, distance, header }
   }
-  return best ? [{ id: best.container.id, data: { droppableContainer: best.container, value: best.distance } }] : []
+  return best
+    ? [
+        {
+          id: best.container.id,
+          data: { droppableContainer: best.container, value: best.distance }
+        }
+      ]
+    : []
 }
 
 /**
@@ -105,11 +183,19 @@ function openTabsCollision({ droppableContainers, droppableRects, pointerCoordin
  * parent: that row's zone and the side the pointer is on. Null when
  * the drop would move it instead, or not land at all.
  */
-function reorderSpot(event: PointerDragEvent): { zone: string; edge: Edge } | null {
+function reorderSpot(
+  event: PointerDragEvent
+): { zone: string; edge: Edge } | null {
   const container = parseContainerDrag(event.active.id)
   const over = event.over
   // Spaces show their new order by moving aside (sortable), not by a line.
-  if (!container || container.kind === "space" || !over || !containerReorderTarget(container, over.id.toString())) return null
+  if (
+    !container ||
+    container.kind === "space" ||
+    !over ||
+    !containerReorderTarget(container, over.id.toString())
+  )
+    return null
   return { zone: over.id.toString(), edge: edgeAt(over.rect, pointerY(event)) }
 }
 
@@ -119,14 +205,18 @@ export const PREVIEW_SETTLE_PX = 8
 /** The pointer now, or null without a pointer event (keyboard). */
 function pointerAt(event: PointerDragEvent): { x: number; y: number } | null {
   const start = event.activatorEvent as MouseEvent | null
-  return start && typeof start.clientY === "number" ? { x: start.clientX + event.delta.x, y: start.clientY + event.delta.y } : null
+  return start && typeof start.clientY === "number"
+    ? { x: start.clientX + event.delta.x, y: start.clientY + event.delta.y }
+    : null
 }
 
 /** The pointer's y now; without one, the bottom of the row under it (so: after). */
 function pointerY(event: PointerDragEvent): number {
   const start = event.activatorEvent as MouseEvent | null
   const over = event.over!
-  return start && typeof start.clientY === "number" ? start.clientY + event.delta.y : over.rect.top + over.rect.height
+  return start && typeof start.clientY === "number"
+    ? start.clientY + event.delta.y
+    : over.rect.top + over.rect.height
 }
 
 /**
@@ -158,7 +248,9 @@ export function useDragAndDrop() {
   const [draggedTab, setDraggedTab] = useState<chrome.tabs.Tab | null>(null)
   const [draggedSavedTab, setDraggedSavedTab] = useState<SavedTab | null>(null)
   const [draggedGroup, setDraggedGroup] = useState<SavedGroup | null>(null)
-  const [draggedContainer, setDraggedContainer] = useState<(ContainerDrag & { name: string }) | null>(null)
+  const [draggedContainer, setDraggedContainer] = useState<
+    (ContainerDrag & { name: string }) | null
+  >(null)
   const springTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const springTarget = useRef<string | null>(null)
   const stopSpring = () => {
@@ -184,18 +276,27 @@ export function useDragAndDrop() {
 
     const container = parseContainerDrag(active.id)
     if (container) {
-      const space = useSavedSpacesStore.getState().savedSpaces.find((s) => s.id === container.spaceId)
-      const project = container.kind === "space" ? undefined : space?.projects.find((p) => p.id === container.projectId)
-      const name = container.kind === "space" ? space?.name
-        : container.kind === "project" ? project?.name
-        : project?.categories.find((c) => c.id === container.categoryId)?.name
+      const space = useSavedSpacesStore
+        .getState()
+        .savedSpaces.find((s) => s.id === container.spaceId)
+      const project =
+        container.kind === "space"
+          ? undefined
+          : space?.projects.find((p) => p.id === container.projectId)
+      const name =
+        container.kind === "space"
+          ? space?.name
+          : container.kind === "project"
+            ? project?.name
+            : project?.categories.find((c) => c.id === container.categoryId)
+                ?.name
       setDraggedContainer({ ...container, name: name ?? "" })
       return
     }
 
     const { group, tab } = findSavedDragItem(
       useSavedSpacesStore.getState().savedSpaces,
-      active.id as string,
+      active.id as string
     )
     if (group) setDraggedGroup(group)
     else if (tab) setDraggedSavedTab(tab)
@@ -205,7 +306,12 @@ export function useDragAndDrop() {
     // A project or category only meets the zones that take it.
     const container = activeId === null ? null : parseContainerDrag(activeId)
     if (container) {
-      const zones = { ...args, droppableContainers: args.droppableContainers.filter((c) => containerMeets(container, c.id.toString())) }
+      const zones = {
+        ...args,
+        droppableContainers: args.droppableContainers.filter((c) =>
+          containerMeets(container, c.id.toString())
+        )
+      }
       const hits = pointerWithin(zones)
       return hits.length > 0 ? hits : rectIntersection(zones)
     }
@@ -217,20 +323,25 @@ export function useDragAndDrop() {
       const droppableCollisions = rectIntersection({
         ...args,
         droppableContainers: args.droppableContainers.filter((c) =>
-          isDropTargetId(c.id.toString()),
-        ),
+          isDropTargetId(c.id.toString())
+        )
       })
       if (droppableCollisions.length > 0) return droppableCollisions
       return pointerWithin(args)
     }
 
     // Saved tabs and groups never land in Opened Tabs.
-    const allCollisions = pointerWithin({ ...args, droppableContainers: args.droppableContainers.filter((c) => !isOpenTabsZone(c.id.toString())) })
+    const allCollisions = pointerWithin({
+      ...args,
+      droppableContainers: args.droppableContainers.filter(
+        (c) => !isOpenTabsZone(c.id.toString())
+      )
+    })
     const droppableCollisions = rectIntersection({
       ...args,
       droppableContainers: args.droppableContainers.filter((c) =>
-        isDropTargetId(c.id.toString()),
-      ),
+        isDropTargetId(c.id.toString())
+      )
     })
     return [...allCollisions, ...droppableCollisions]
   }
@@ -250,14 +361,44 @@ export function useDragAndDrop() {
     const container = parseContainerDrag(event.active.id)
     if (container && container.kind !== "space") {
       // Over its own (moved) row the shown order stays, or the list would flip back under a still pointer.
-      if (event.over?.id.toString() === containerZone(container, container.kind === "project" ? container.projectId : container.categoryId!)) return
+      if (
+        event.over?.id.toString() ===
+        containerZone(
+          container,
+          container.kind === "project"
+            ? container.projectId
+            : container.categoryId!
+        )
+      )
+        return
       const next = spot ? containerReorderTarget(container, spot.zone) : null
-      const shown: ContainerPreview | null = next && spot ? { kind: container.kind, id: container.kind === "project" ? container.projectId : container.categoryId!, next, edge: spot.edge } : null
+      const shown: ContainerPreview | null =
+        next && spot
+          ? {
+              kind: container.kind,
+              id:
+                container.kind === "project"
+                  ? container.projectId
+                  : container.categoryId!,
+              next,
+              edge: spot.edge
+            }
+          : null
       const current = useContainerPreview.getState().preview
-      if (shown?.next === current?.next && shown?.edge === current?.edge && shown?.id === current?.id) return
+      if (
+        shown?.next === current?.next &&
+        shown?.edge === current?.edge &&
+        shown?.id === current?.id
+      )
+        return
       const now = pointerAt(event)
       const last = settledAt.current
-      if (now && last && Math.hypot(now.x - last.x, now.y - last.y) < PREVIEW_SETTLE_PX) return
+      if (
+        now &&
+        last &&
+        Math.hypot(now.x - last.x, now.y - last.y) < PREVIEW_SETTLE_PX
+      )
+        return
       settledAt.current = now
       useContainerPreview.getState().show(shown)
       return
@@ -265,10 +406,21 @@ export function useDragAndDrop() {
     // An open tab in Opened Tabs: shown where it would land, the rows make room.
     const open = openTabPreviewAt(event)
     const shown = useOpenTabPreview.getState().preview
-    if (open !== undefined && !(open?.tabId === shown?.tabId && open?.slot.windowId === shown?.slot.windowId && open?.slot.index === shown?.slot.index)) {
+    if (
+      open !== undefined &&
+      !(
+        open?.tabId === shown?.tabId &&
+        open?.slot.windowId === shown?.slot.windowId &&
+        open?.slot.index === shown?.slot.index
+      )
+    ) {
       const now = pointerAt(event)
       const last = settledAt.current
-      if (!(now && last && Math.hypot(now.x - last.x, now.y - last.y) < PREVIEW_SETTLE_PX)) {
+      if (!(
+        now &&
+        last &&
+        Math.hypot(now.x - last.x, now.y - last.y) < PREVIEW_SETTLE_PX
+      )) {
         settledAt.current = now
         useOpenTabPreview.getState().show(open)
       }
@@ -276,10 +428,20 @@ export function useDragAndDrop() {
     const next = sortPreviewAt(event)
     if (next === undefined) return
     const current = useSortPreview.getState().preview
-    if (next?.to === current?.to && next?.beforeId === current?.beforeId && next?.id === current?.id) return
+    if (
+      next?.to === current?.to &&
+      next?.beforeId === current?.beforeId &&
+      next?.id === current?.id
+    )
+      return
     const now = pointerAt(event)
     const last = settledAt.current
-    if (now && last && Math.hypot(now.x - last.x, now.y - last.y) < PREVIEW_SETTLE_PX) return
+    if (
+      now &&
+      last &&
+      Math.hypot(now.x - last.x, now.y - last.y) < PREVIEW_SETTLE_PX
+    )
+      return
     settledAt.current = now
     useSortPreview.getState().show(next)
   }
@@ -289,10 +451,14 @@ export function useDragAndDrop() {
     showReorderSpot(event)
     const container = parseContainerDrag(event.active.id)
     const zone = event.over ? parseBoundaryDrop(event.over.id.toString()) : null
-    const spaceId = container?.kind === "category" && zone?.kind === "space" ? zone.spaceId : null
+    const spaceId =
+      container?.kind === "category" && zone?.kind === "space"
+        ? zone.spaceId
+        : null
     if (spaceId === springTarget.current) return
     stopSpring()
-    if (!spaceId || spaceId === useSavedSpacesStore.getState().activeSpaceId) return
+    if (!spaceId || spaceId === useSavedSpacesStore.getState().activeSpaceId)
+      return
     springTarget.current = spaceId
     springTimer.current = setTimeout(() => {
       springTimer.current = null
@@ -335,11 +501,18 @@ export function useDragAndDrop() {
     // An open tab dropped in Opened Tabs moves in the browser, with Undo:
     // to where it was shown, or, if nothing was shown yet, beside the row under it.
     if (typeof active.id === "number" && isOpenTabsZone(over.id.toString())) {
-      const open = openPreview?.tabId === active.id ? openPreview : openTabSpot(event)
+      const open =
+        openPreview?.tabId === active.id ? openPreview : openTabSpot(event)
       const from = active.data?.current as OpenTabDragData | undefined
       if (!open || !from) return
       const undo = await moveOpenTab(active.id, from, open.slot)
-      if (undo) showUndoToast(from.windowId === open.slot.windowId ? `Moved “${from.name}”` : `Moved “${from.name}” to ${open.label}`, () => void undo())
+      if (undo)
+        showUndoToast(
+          from.windowId === open.slot.windowId
+            ? `Moved “${from.name}”`
+            : `Moved “${from.name}” to ${open.label}`,
+          () => void undo()
+        )
       return
     }
 
@@ -352,9 +525,20 @@ export function useDragAndDrop() {
     const container = parseContainerDrag(active.id)
     if (container) {
       // Within its parent the drop lands where the list showed it; elsewhere as before.
-      const moved = shownOrder && container.kind !== "space"
-        ? applyContainerDrop(container, containerZone(container, shownOrder.next), shownOrder.edge)
-        : over ? applyContainerDrop(container, over.id.toString(), reorderSpot(event)?.edge) : null
+      const moved =
+        shownOrder && container.kind !== "space"
+          ? applyContainerDrop(
+              container,
+              containerZone(container, shownOrder.next),
+              shownOrder.edge
+            )
+          : over
+            ? applyContainerDrop(
+                container,
+                over.id.toString(),
+                reorderSpot(event)?.edge
+              )
+            : null
       if (moved) showUndoToast(moved.message, moved.undo)
       return
     }
@@ -362,18 +546,25 @@ export function useDragAndDrop() {
     const args = {
       activeId: active.id as string | number,
       overId: over.id.toString(),
-      wasDraggingGroup,
+      wasDraggingGroup
     }
     const outcome = await applyDragEnd(args)
     if (outcome && "unsavable" in outcome) {
       toast(`Can't save “${outcome.unsavable}”`, {
-        description: "Only web pages (http/https) can be saved. Browser, extension and local file pages are skipped.",
+        description:
+          "Only web pages (http/https) can be saved. Browser, extension and local file pages are skipped."
       })
     } else if (outcome && "saved" in outcome) {
       const { alsoIn, closed, title, undo } = outcome.saved
       const notice = describeAlsoSaved(alsoIn)
       // Closed after saving (Settings › Saving): say so, with Undo.
-      if (closed.length) showUndoToast(`Saved and closed “${title}”`, undo, 5000, notice ?? undefined)
+      if (closed.length)
+        showUndoToast(
+          `Saved and closed “${title}”`,
+          undo,
+          5000,
+          notice ?? undefined
+        )
       else if (notice) toast(notice)
     }
   }
@@ -389,6 +580,6 @@ export function useDragAndDrop() {
     draggedTab,
     draggedSavedTab,
     draggedGroup,
-    draggedContainer,
+    draggedContainer
   }
 }

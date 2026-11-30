@@ -10,7 +10,13 @@ import { cn } from "~src/lib/utils"
  * edge and fill. `wide` spans both columns of a RadioGroup layout="grid". Children: the choice's
  * own text.
  */
-export function RadioCard({ id, value, selected, wide = false, children }: {
+export function RadioCard({
+  id,
+  value,
+  selected,
+  wide = false,
+  children
+}: {
   id: string
   value: string
   selected: boolean
@@ -23,9 +29,10 @@ export function RadioCard({ id, value, selected, wide = false, children }: {
       className={cn(
         "flex cursor-pointer items-start gap-2.5 rounded-md border px-3 py-2 font-normal transition-colors",
         wide && "sm:col-span-2",
-        selected ? "border-[var(--accent)] bg-[var(--accent-subtle)]" : "border-ink/10 bg-ink/[0.02] hover:bg-ink/[0.05]",
-      )}
-    >
+        selected
+          ? "border-[var(--accent)] bg-[var(--accent-subtle)]"
+          : "border-ink/10 bg-ink/[0.02] hover:bg-ink/[0.05]"
+      )}>
       <RadioGroupItem value={value} id={id} className="mt-0.5" />
       {children}
     </Label>

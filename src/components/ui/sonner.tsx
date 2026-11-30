@@ -1,14 +1,20 @@
-import { Toaster as SonnerToaster, toast } from "sonner";
-import { useSettingsStore } from "~src/store/useSettingsStore";
-import { DoneCheck } from "~src/components/ui/done-check";
+import { Toaster as SonnerToaster, toast } from "sonner"
+
+import { DoneCheck } from "~src/components/ui/done-check"
+import { useSettingsStore } from "~src/store/useSettingsStore"
 
 /** Fire a toast with an Undo action. */
-export function showUndoToast(message: string, onUndo: () => void, timeout = 5000, description?: string) {
+export function showUndoToast(
+  message: string,
+  onUndo: () => void,
+  timeout = 5000,
+  description?: string
+) {
   toast(message, {
     duration: timeout,
     description,
-    action: { label: "Undo", onClick: onUndo },
-  });
+    action: { label: "Undo", onClick: onUndo }
+  })
 }
 
 /**
@@ -19,7 +25,7 @@ export function showUndoToast(message: string, onUndo: () => void, timeout = 500
  *   action or Gmail's Undo. White on the accent fill measured 3.8-4.0:1.
  */
 export function Toaster() {
-  const theme = useSettingsStore((s) => s.theme);
+  const theme = useSettingsStore((s) => s.theme)
   return (
     <SonnerToaster
       theme={theme}
@@ -33,9 +39,9 @@ export function Toaster() {
             "!bg-black-800 !border !border-ink/10 !rounded-lg !text-fg !text-item !font-sans !shadow-[0_12px_40px_-12px_rgba(0,0,0,0.6)]",
           description: "!text-fg-muted",
           actionButton:
-            "!bg-transparent !text-fg-accent hover:!bg-ink/[0.06] !rounded-md !px-2 !py-1 !text-xs !font-semibold",
-        },
+            "!bg-transparent !text-fg-accent hover:!bg-ink/[0.06] !rounded-md !px-2 !py-1 !text-xs !font-semibold"
+        }
       }}
     />
-  );
+  )
 }

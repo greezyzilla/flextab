@@ -46,6 +46,8 @@ jobs:
         run: npm run typecheck
       - name: Lint
         run: npm run lint
+      - name: Formatting
+        run: npm run format:check
       # The coverage numbers are the same either way: the browser suite measures none of them.
       - name: Run regression tests and coverage gates
         id: coverage

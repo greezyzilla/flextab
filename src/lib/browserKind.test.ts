@@ -24,11 +24,15 @@ describe("browserKind", () => {
     c.commands = { openShortcutSettings: openShortcutSettingsApi }
     openShortcutSettings()
     expect(openShortcutSettingsApi).toHaveBeenCalledOnce()
-    expect(chrome.tabs.create).not.toHaveBeenCalledWith({ url: "chrome://extensions/shortcuts" })
+    expect(chrome.tabs.create).not.toHaveBeenCalledWith({
+      url: "chrome://extensions/shortcuts"
+    })
   })
 
   it("swallows a refusal from Firefox's shortcut page", async () => {
-    const refused = vi.fn(async () => { throw new Error("not allowed") })
+    const refused = vi.fn(async () => {
+      throw new Error("not allowed")
+    })
     c.commands = { openShortcutSettings: refused }
     expect(() => openShortcutSettings()).not.toThrow()
     await Promise.resolve()
@@ -36,13 +40,17 @@ describe("browserKind", () => {
   })
 
   it("does nothing outside an extension, where opening a tab throws", () => {
-    vi.mocked(chrome.tabs.create).mockImplementationOnce(() => { throw new Error("no extension context") })
+    vi.mocked(chrome.tabs.create).mockImplementationOnce(() => {
+      throw new Error("no extension context")
+    })
     expect(() => openShortcutSettings()).not.toThrow()
   })
 
   it("opens chrome://extensions/shortcuts in Chrome", () => {
     vi.mocked(chrome.tabs.create).mockClear()
     openShortcutSettings()
-    expect(chrome.tabs.create).toHaveBeenCalledWith({ url: "chrome://extensions/shortcuts" })
+    expect(chrome.tabs.create).toHaveBeenCalledWith({
+      url: "chrome://extensions/shortcuts"
+    })
   })
 })

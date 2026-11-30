@@ -1,4 +1,5 @@
 import { create } from "zustand"
+
 import type { SortPreview } from "~src/services/sortPreview"
 
 /**
@@ -13,9 +14,12 @@ interface SortPreviewState {
 }
 
 /** What the lists show: the same key means nothing to re-render. */
-const key = (p: SortPreview | null) => (p ? `${p.kind}|${p.id}|${p.to}|${p.beforeId}` : "")
+const key = (p: SortPreview | null) =>
+  p ? `${p.kind}|${p.id}|${p.to}|${p.beforeId}` : ""
 
 export const useSortPreview = create<SortPreviewState>((set, get) => ({
   preview: null,
-  show: (preview) => { if (key(get().preview) !== key(preview)) set({ preview }) },
+  show: (preview) => {
+    if (key(get().preview) !== key(preview)) set({ preview })
+  }
 }))

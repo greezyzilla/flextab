@@ -1,4 +1,5 @@
 import { create } from "zustand"
+
 import type { SavedSpace } from "~src/types"
 
 // Drives the sign-in conflict modal: shown when a guest with local tabs logs
@@ -17,5 +18,5 @@ export const useSyncConflict = create<SyncConflictState>((set) => ({
   server: [],
   local: [],
   open: (server, local) => set({ pending: true, server, local }),
-  close: () => set({ pending: false, server: [], local: [] }),
+  close: () => set({ pending: false, server: [], local: [] })
 }))

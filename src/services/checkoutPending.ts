@@ -19,9 +19,16 @@ export async function markCheckoutStarted(now = Date.now()): Promise<void> {
  * A return without one (a link from anywhere else) answers false.
  */
 export async function takeCheckoutStarted(now = Date.now()): Promise<boolean> {
-  const stored = (await chrome.storage.local.get(CHECKOUT_PENDING_KEY))[CHECKOUT_PENDING_KEY]
+  const stored = (await chrome.storage.local.get(CHECKOUT_PENDING_KEY))[
+    CHECKOUT_PENDING_KEY
+  ]
   if (stored === undefined) return false
   await chrome.storage.local.remove(CHECKOUT_PENDING_KEY)
-  const at = stored && typeof stored === "object" ? (stored as { at?: unknown }).at : undefined
-  return typeof at === "number" && at <= now && now - at <= CHECKOUT_PENDING_TTL_MS
+  const at =
+    stored && typeof stored === "object"
+      ? (stored as { at?: unknown }).at
+      : undefined
+  return (
+    typeof at === "number" && at <= now && now - at <= CHECKOUT_PENDING_TTL_MS
+  )
 }

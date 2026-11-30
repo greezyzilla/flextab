@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
+
 import { commitOnBlur } from "./inlineEdit"
 
 afterEach(() => vi.restoreAllMocks())

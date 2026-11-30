@@ -19,18 +19,43 @@ export interface SkeletonProps {
   className?: string
 }
 
-const ROUND = { sm: "rounded", md: "rounded-md", lg: "rounded-lg", full: "rounded-full" } as const
+const ROUND = {
+  sm: "rounded",
+  md: "rounded-md",
+  lg: "rounded-lg",
+  full: "rounded-full"
+} as const
 
 /** Paints in the first frame: a wait is never hidden behind a delay. */
-export function Skeleton({ width, height, line, round = "sm", tone = "base", className }: SkeletonProps) {
+export function Skeleton({
+  width,
+  height,
+  line,
+  round = "sm",
+  tone = "base",
+  className
+}: SkeletonProps) {
   const bar = (
     <span
       aria-hidden
-      className={cn("block shrink-0 motion-safe:animate-pulse", tone === "faint" ? "bg-ink/[0.05]" : "bg-ink/[0.07]", ROUND[round], !line && className)}
+      className={cn(
+        "block shrink-0 motion-safe:animate-pulse",
+        tone === "faint" ? "bg-ink/[0.05]" : "bg-ink/[0.07]",
+        ROUND[round],
+        !line && className
+      )}
       style={{ width, height }}
     />
   )
-  if (line) return <span aria-hidden className={cn("flex items-center", className)} style={{ height: line }}>{bar}</span>
+  if (line)
+    return (
+      <span
+        aria-hidden
+        className={cn("flex items-center", className)}
+        style={{ height: line }}>
+        {bar}
+      </span>
+    )
   return bar
 }
 
@@ -38,13 +63,19 @@ export function Skeleton({ width, height, line, round = "sm", tone = "base", cla
  * A region that is loading: announced once as a status with its `label` ("Loading your
  * workspace"), drawn in the first frame.
  */
-export const SkeletonRegion = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement> & {
-  label: string
-}>(
-  ({ label, className, children, ...props }, ref) => (
-    <div ref={ref} role="status" aria-label={label} className={className} {...props}>
-      {children}
-    </div>
-  ),
-)
+export const SkeletonRegion = React.forwardRef<
+  HTMLDivElement,
+  React.HTMLAttributes<HTMLDivElement> & {
+    label: string
+  }
+>(({ label, className, children, ...props }, ref) => (
+  <div
+    ref={ref}
+    role="status"
+    aria-label={label}
+    className={className}
+    {...props}>
+    {children}
+  </div>
+))
 SkeletonRegion.displayName = "SkeletonRegion"

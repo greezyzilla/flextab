@@ -1,4 +1,5 @@
 import { useEffect } from "react"
+
 import { REVEAL_REQUEST_KEY, takeRevealRequest } from "~src/services/reveal"
 
 /**
@@ -12,15 +13,21 @@ export function useRevealRequests(ready: boolean): void {
     if (!ready) return
     let myTabId: number | undefined
     let alive = true
-    const onStorage = (changes: Record<string, chrome.storage.StorageChange>, area: string) => {
-      if (area === "session" && changes[REVEAL_REQUEST_KEY]?.newValue) void takeRevealRequest(myTabId, changes[REVEAL_REQUEST_KEY].newValue)
+    const onStorage = (
+      changes: Record<string, chrome.storage.StorageChange>,
+      area: string
+    ) => {
+      if (area === "session" && changes[REVEAL_REQUEST_KEY]?.newValue)
+        void takeRevealRequest(myTabId, changes[REVEAL_REQUEST_KEY].newValue)
     }
     void (async () => {
       try {
         myTabId = (await chrome.tabs.getCurrent())?.id
         const stored = await chrome.storage.session.get(REVEAL_REQUEST_KEY)
         if (alive) await takeRevealRequest(myTabId, stored[REVEAL_REQUEST_KEY])
-      } catch { /* no extension APIs: nothing to reveal */ }
+      } catch {
+        /* no extension APIs: nothing to reveal */
+      }
     })()
     chrome.storage?.onChanged?.addListener(onStorage)
     return () => {

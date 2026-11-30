@@ -41,7 +41,10 @@ export interface RestoreTab {
   kind: "newtab" | "page"
 }
 
-export function flexTabKind(url: string | undefined, extensionOrigin: string): RestoreTab["kind"] | null {
+export function flexTabKind(
+  url: string | undefined,
+  extensionOrigin: string
+): RestoreTab["kind"] | null {
   if (!url) return null
   if (url.startsWith(extensionOrigin)) return "page"
   if (url === NEW_TAB_URL) return "newtab"
@@ -59,13 +62,24 @@ export async function openFlexTabTabs(): Promise<RestoreTab[]> {
     const url = tabUrl(tab)
     const kind = flexTabKind(url, origin)
     if (!kind || tab.id === undefined || !url) return []
-    return [{ id: tab.id, windowId: tab.windowId, index: tab.index, url, active: tab.active, kind }]
+    return [
+      {
+        id: tab.id,
+        windowId: tab.windowId,
+        index: tab.index,
+        url,
+        active: tab.active,
+        kind
+      }
+    ]
   })
 }
 
 /** False while a FlexTab page is the active tab of the focused window. */
 export async function updateIsSafe(): Promise<boolean> {
-  const win = await chrome.windows.getLastFocused({ populate: true }).catch(() => null)
+  const win = await chrome.windows
+    .getLastFocused({ populate: true })
+    .catch(() => null)
   if (!win?.focused) return true
   const active = win.tabs?.find((tab) => tab.active)
   return !active || !flexTabKind(tabUrl(active), extensionOrigin())
@@ -74,7 +88,10 @@ export async function updateIsSafe(): Promise<boolean> {
 function withTimeout(work: Promise<unknown>, ms: number): Promise<void> {
   return new Promise((resolve) => {
     const timer = setTimeout(resolve, ms)
-    void work.finally(() => { clearTimeout(timer); resolve() })
+    void work.finally(() => {
+      clearTimeout(timer)
+      resolve()
+    })
   })
 }
 
@@ -89,7 +106,10 @@ let applying = false
 /** Applies a waiting update when it is safe; otherwise leaves it for the next check. */
 export async function tryApplyUpdate(deps: UpdateDeps): Promise<boolean> {
   if (applying) return false
-  const stored = await chrome.storage.local.get([UPDATE_READY_KEY, UPDATE_FORCE_KEY])
+  const stored = await chrome.storage.local.get([
+    UPDATE_READY_KEY,
+    UPDATE_FORCE_KEY
+  ])
   const ready = stored[UPDATE_READY_KEY]
   // The user asked for it ("Check for update"): no waiting for FlexTab to leave the front.
   const force = Boolean(stored[UPDATE_FORCE_KEY])
@@ -98,13 +118,20 @@ export async function tryApplyUpdate(deps: UpdateDeps): Promise<boolean> {
   applying = true
   try {
     const pages = await openFlexTabTabs()
-    await withTimeout(Promise.allSettled([
-      ...pages.map((tab) => chrome.tabs.sendMessage(tab.id, { type: PREPARE_UPDATE_MESSAGE })),
-      deps.flushBackground(),
-    ]), FLUSH_TIMEOUT_MS)
+    await withTimeout(
+      Promise.allSettled([
+        ...pages.map((tab) =>
+          chrome.tabs.sendMessage(tab.id, { type: PREPARE_UPDATE_MESSAGE })
+        ),
+        deps.flushBackground()
+      ]),
+      FLUSH_TIMEOUT_MS
+    )
     // The user may have come back to FlexTab while the writes finished.
     if (!(await safe())) return false
-    await chrome.storage.local.set({ [RESTORE_TABS_KEY]: await openFlexTabTabs() })
+    await chrome.storage.local.set({
+      [RESTORE_TABS_KEY]: await openFlexTabTabs()
+    })
     deps.reload()
     return true
   } finally {
@@ -114,35 +141,59 @@ export async function tryApplyUpdate(deps: UpdateDeps): Promise<boolean> {
 
 /** Brings back the FlexTab tabs an update reload dropped. Runs once the new version starts. */
 export async function restoreTabsAfterUpdate(): Promise<void> {
-  const tabs = ((await chrome.storage.local.get(RESTORE_TABS_KEY))[RESTORE_TABS_KEY] ?? []) as RestoreTab[]
-  await chrome.storage.local.remove([RESTORE_TABS_KEY, UPDATE_READY_KEY, UPDATE_FORCE_KEY])
+  const tabs = ((await chrome.storage.local.get(RESTORE_TABS_KEY))[
+    RESTORE_TABS_KEY
+  ] ?? []) as RestoreTab[]
+  await chrome.storage.local.remove([
+    RESTORE_TABS_KEY,
+    UPDATE_READY_KEY,
+    UPDATE_FORCE_KEY
+  ])
   await chrome.alarms.clear(UPDATE_ALARM)
   for (const saved of tabs) {
     const tab = await chrome.tabs.get(saved.id).catch(() => null)
     if (saved.kind === "newtab") {
       // Only a tab still on the browser's new tab page: one the user has taken elsewhere stays.
       const url = tab && tabUrl(tab)
-      if (url && BROWSER_NEW_TAB_URLS.includes(url)) await chrome.tabs.update(saved.id, { url: NEW_TAB_URL }).catch(() => {})
+      if (url && BROWSER_NEW_TAB_URLS.includes(url))
+        await chrome.tabs.update(saved.id, { url: NEW_TAB_URL }).catch(() => {})
     } else if (!tab) {
-      await chrome.tabs.create({ windowId: saved.windowId, index: saved.index, url: saved.url, active: saved.active }).catch(() => {})
+      await chrome.tabs
+        .create({
+          windowId: saved.windowId,
+          index: saved.index,
+          url: saved.url,
+          active: saved.active
+        })
+        .catch(() => {})
     }
   }
 }
 
 /** Listens for an update and applies it at the first safe moment. */
 export function installUpdateFlow(deps: UpdateDeps): void {
-  const check = () => { void tryApplyUpdate(deps).catch(() => {}) }
+  const check = () => {
+    void tryApplyUpdate(deps).catch(() => {})
+  }
   chrome.runtime.onUpdateAvailable.addListener((details) => {
-    void chrome.storage.local.set({ [UPDATE_READY_KEY]: { version: details.version, at: Date.now() } }).then(() => {
-      chrome.alarms.create(UPDATE_ALARM, { periodInMinutes: 1 })
-      check()
-    })
+    void chrome.storage.local
+      .set({ [UPDATE_READY_KEY]: { version: details.version, at: Date.now() } })
+      .then(() => {
+        chrome.alarms.create(UPDATE_ALARM, { periodInMinutes: 1 })
+        check()
+      })
   })
   chrome.runtime.onMessage.addListener((message, sender) => {
-    if (message?.type !== APPLY_UPDATE_NOW_MESSAGE || sender.id !== chrome.runtime.id) return
+    if (
+      message?.type !== APPLY_UPDATE_NOW_MESSAGE ||
+      sender.id !== chrome.runtime.id
+    )
+      return
     void chrome.storage.local.set({ [UPDATE_FORCE_KEY]: true }).then(check)
   })
   chrome.tabs.onActivated.addListener(check)
   chrome.windows.onFocusChanged.addListener(check)
-  chrome.alarms.onAlarm.addListener((alarm) => { if (alarm.name === UPDATE_ALARM) check() })
+  chrome.alarms.onAlarm.addListener((alarm) => {
+    if (alarm.name === UPDATE_ALARM) check()
+  })
 }

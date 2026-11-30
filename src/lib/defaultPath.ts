@@ -5,6 +5,7 @@
 // the Yjs doc directly, so the page, the popup and the background worker all
 // share it.
 import { v7 as uuidv7 } from "uuid"
+
 import * as yjs from "~src/lib/yjsDoc"
 import type { SavedCategory, SavedGroup } from "~src/types"
 
@@ -13,7 +14,11 @@ export const DEFAULT_PROJECT_NAME = "General"
 export const DEFAULT_CATEGORY_NAME = "Uncategorized"
 export const UNSORTED_NAME = "Unsorted"
 
-export type CategoryPath = { spaceId: string; projectId: string; categoryId: string }
+export type CategoryPath = {
+  spaceId: string
+  projectId: string
+  categoryId: string
+}
 
 /**
  * The first-install workspace: Personal › General › Uncategorized (these
@@ -23,21 +28,35 @@ export type CategoryPath = { spaceId: string; projectId: string; categoryId: str
  */
 export function seedDefaultWorkspace(): boolean {
   if (yjs.spacesArray.length > 0) return false
-  yjs.setSpaces([{
-    id: uuidv7(), name: DEFAULT_SPACE_NAME, order: 0,
-    projects: [{
-      id: uuidv7(), name: DEFAULT_PROJECT_NAME, order: 0,
-      categories: [{ id: uuidv7(), name: DEFAULT_CATEGORY_NAME, order: 0, groups: [] }],
-    }],
-  }])
+  yjs.setSpaces([
+    {
+      id: uuidv7(),
+      name: DEFAULT_SPACE_NAME,
+      order: 0,
+      projects: [
+        {
+          id: uuidv7(),
+          name: DEFAULT_PROJECT_NAME,
+          order: 0,
+          categories: [
+            { id: uuidv7(), name: DEFAULT_CATEGORY_NAME, order: 0, groups: [] }
+          ]
+        }
+      ]
+    }
+  ])
   return true
 }
 
-export function isUnsortedGroup(group: Pick<SavedGroup, "config"> | undefined): boolean {
+export function isUnsortedGroup(
+  group: Pick<SavedGroup, "config"> | undefined
+): boolean {
   return group?.config?.kind === "unsorted"
 }
 
-export function findUnsorted(category: Pick<SavedCategory, "groups"> | undefined): SavedGroup | undefined {
+export function findUnsorted(
+  category: Pick<SavedCategory, "groups"> | undefined
+): SavedGroup | undefined {
   return category?.groups.find(isUnsortedGroup)
 }
 
@@ -66,11 +85,20 @@ export function ensureSpace(): string {
 export function createSpace(name: string, color?: string): string {
   const id = uuidv7()
   yjs.addSpace({
-    id, name, order: yjs.getSpaces().length, ...(color ? { color } : {}),
-    projects: [{
-      id: uuidv7(), name: DEFAULT_PROJECT_NAME, order: 0,
-      categories: [{ id: uuidv7(), name: DEFAULT_CATEGORY_NAME, order: 0, groups: [] }],
-    }],
+    id,
+    name,
+    order: yjs.getSpaces().length,
+    ...(color ? { color } : {}),
+    projects: [
+      {
+        id: uuidv7(),
+        name: DEFAULT_PROJECT_NAME,
+        order: 0,
+        categories: [
+          { id: uuidv7(), name: DEFAULT_CATEGORY_NAME, order: 0, groups: [] }
+        ]
+      }
+    ]
   })
   return id
 }
@@ -82,20 +110,36 @@ export function createSpace(name: string, color?: string): string {
  */
 export function ensureCategoryPath(
   spaceId: string,
-  preferred: { projectId?: string | null; categoryId?: string | null } = {},
+  preferred: { projectId?: string | null; categoryId?: string | null } = {}
 ): CategoryPath | null {
   const space = yjs.getSpaces().find((s) => s.id === spaceId)
   if (!space) return null
 
-  let project = (preferred.projectId && space.projects.find((p) => p.id === preferred.projectId)) || space.projects[0]
+  let project =
+    (preferred.projectId &&
+      space.projects.find((p) => p.id === preferred.projectId)) ||
+    space.projects[0]
   if (!project) {
-    project = { id: uuidv7(), name: DEFAULT_PROJECT_NAME, categories: [], order: 0 }
+    project = {
+      id: uuidv7(),
+      name: DEFAULT_PROJECT_NAME,
+      categories: [],
+      order: 0
+    }
     yjs.addProject(spaceId, project)
   }
 
-  let category = (preferred.categoryId && project.categories.find((c) => c.id === preferred.categoryId)) || project.categories[0]
+  let category =
+    (preferred.categoryId &&
+      project.categories.find((c) => c.id === preferred.categoryId)) ||
+    project.categories[0]
   if (!category) {
-    category = { id: uuidv7(), name: DEFAULT_CATEGORY_NAME, groups: [], order: 0 }
+    category = {
+      id: uuidv7(),
+      name: DEFAULT_CATEGORY_NAME,
+      groups: [],
+      order: 0
+    }
     yjs.addCategory(spaceId, project.id, category)
   }
 
@@ -104,7 +148,9 @@ export function ensureCategoryPath(
 
 /** The category's Unsorted group id, creating it (first, empty) if needed. */
 export function ensureUnsortedGroup(path: CategoryPath): string | null {
-  const category = yjs.getSpaces().find((s) => s.id === path.spaceId)
+  const category = yjs
+    .getSpaces()
+    .find((s) => s.id === path.spaceId)
     ?.projects.find((p) => p.id === path.projectId)
     ?.categories.find((c) => c.id === path.categoryId)
   if (!category) return null
@@ -112,7 +158,11 @@ export function ensureUnsortedGroup(path: CategoryPath): string | null {
   if (existing) return existing.id
   const id = uuidv7()
   yjs.addGroup(path.spaceId, path.projectId, path.categoryId, {
-    id, name: UNSORTED_NAME, tabs: [], order: -1, config: { kind: "unsorted" },
+    id,
+    name: UNSORTED_NAME,
+    tabs: [],
+    order: -1,
+    config: { kind: "unsorted" }
   })
   return id
 }
@@ -120,7 +170,7 @@ export function ensureUnsortedGroup(path: CategoryPath): string | null {
 /** Default path down to the tabs: the category from ensureCategoryPath plus its Unsorted. */
 export function ensureUnsortedPath(
   spaceId: string,
-  preferred: { projectId?: string | null; categoryId?: string | null } = {},
+  preferred: { projectId?: string | null; categoryId?: string | null } = {}
 ): (CategoryPath & { groupId: string }) | null {
   const path = ensureCategoryPath(spaceId, preferred)
   if (!path) return null
@@ -129,13 +179,22 @@ export function ensureUnsortedPath(
 }
 
 /** Order for a new user group so it shows first, right below Unsorted. */
-export function firstGroupOrder(groups: Pick<SavedGroup, "config" | "order">[]): number {
-  const orders = groups.filter((g) => !isUnsortedGroup(g)).map((g) => g.order ?? 0)
+export function firstGroupOrder(
+  groups: Pick<SavedGroup, "config" | "order">[]
+): number {
+  const orders = groups
+    .filter((g) => !isUnsortedGroup(g))
+    .map((g) => g.order ?? 0)
   return orders.length ? Math.min(...orders) - 1 : 0
 }
 
 /** Groups in display order: Unsorted first, then the user's groups by order. */
-export function orderedGroups<T extends Pick<SavedGroup, "config" | "order">>(groups: T[]): T[] {
-  return [...groups].sort((a, b) =>
-    Number(isUnsortedGroup(b)) - Number(isUnsortedGroup(a)) || (a.order ?? 0) - (b.order ?? 0))
+export function orderedGroups<T extends Pick<SavedGroup, "config" | "order">>(
+  groups: T[]
+): T[] {
+  return [...groups].sort(
+    (a, b) =>
+      Number(isUnsortedGroup(b)) - Number(isUnsortedGroup(a)) ||
+      (a.order ?? 0) - (b.order ?? 0)
+  )
 }

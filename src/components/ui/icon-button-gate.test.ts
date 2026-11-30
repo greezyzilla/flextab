@@ -1,9 +1,9 @@
 // Gate: an icon-only button names itself with aria-label and explains itself with the
 // app Tooltip (IconButton's `tooltip` prop or a wrapping <Tooltip>), never with a native `title`,
 // whose look, size and delay differ from the tooltip on the button next to it.
-import { describe, expect, it } from "vitest"
 import { readdirSync, readFileSync, statSync } from "node:fs"
 import { join, relative } from "node:path"
+import { describe, expect, it } from "vitest"
 
 const SRC = join(__dirname, "..", "..")
 
@@ -22,10 +22,15 @@ export function iconButtonTags(code: string): string[] {
   for (;;) {
     const start = code.indexOf("<IconButton", from)
     if (start < 0) return tags
-    let depth = 0, quote = "", i = start + 1
+    let depth = 0,
+      quote = "",
+      i = start + 1
     for (; i < code.length; i++) {
       const c = code[i]
-      if (quote) { if (c === quote && code[i - 1] !== "\\") quote = ""; continue }
+      if (quote) {
+        if (c === quote && code[i - 1] !== "\\") quote = ""
+        continue
+      }
       if (c === '"' || c === "'" || c === "`") quote = c
       else if (c === "{") depth++
       else if (c === "}") depth--
@@ -36,7 +41,12 @@ export function iconButtonTags(code: string): string[] {
   }
 }
 
-const tags = files(SRC).flatMap((p) => iconButtonTags(readFileSync(p, "utf8")).map((tag) => ({ file: relative(SRC, p), tag })))
+const tags = files(SRC).flatMap((p) =>
+  iconButtonTags(readFileSync(p, "utf8")).map((tag) => ({
+    file: relative(SRC, p),
+    tag
+  }))
+)
 
 describe("icon button gate", () => {
   it("finds the icon buttons it guards", () => {
@@ -44,15 +54,24 @@ describe("icon button gate", () => {
   })
 
   it("no icon button uses a native title tooltip", () => {
-    expect(tags.filter(({ tag }) => /\stitle=/.test(tag)).map(({ file }) => file)).toEqual([])
+    expect(
+      tags.filter(({ tag }) => /\stitle=/.test(tag)).map(({ file }) => file)
+    ).toEqual([])
   })
 
   it("every icon button has an aria-label", () => {
-    expect(tags.filter(({ tag }) => !/\saria-label=/.test(tag)).map(({ file }) => file)).toEqual([])
+    expect(
+      tags
+        .filter(({ tag }) => !/\saria-label=/.test(tag))
+        .map(({ file }) => file)
+    ).toEqual([])
   })
 
   it("the tag scanner ignores > inside expressions and strings", () => {
-    expect(iconButtonTags(`<IconButton onClick={() => a > b} aria-label="x > y">kid</IconButton>`))
-      .toEqual([`<IconButton onClick={() => a > b} aria-label="x > y">`])
+    expect(
+      iconButtonTags(
+        `<IconButton onClick={() => a > b} aria-label="x > y">kid</IconButton>`
+      )
+    ).toEqual([`<IconButton onClick={() => a > b} aria-label="x > y">`])
   })
 })

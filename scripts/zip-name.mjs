@@ -15,6 +15,10 @@ export function versionedZipName({ channel, version, commit, dirty, target }) {
 
 /** The checkout's short commit and whether it has uncommitted changes. */
 export function gitState(cwd) {
-  const git = (...args) => execFileSync("git", args, { cwd, encoding: "utf8" }).trim()
-  return { commit: git("rev-parse", "--short", "HEAD"), dirty: git("status", "--porcelain") !== "" }
+  const git = (...args) =>
+    execFileSync("git", args, { cwd, encoding: "utf8" }).trim()
+  return {
+    commit: git("rev-parse", "--short", "HEAD"),
+    dirty: git("status", "--porcelain") !== ""
+  }
 }

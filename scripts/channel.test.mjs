@@ -2,9 +2,19 @@ import { readFileSync } from "node:fs"
 import { resolve } from "node:path"
 import { describe, expect, it } from "vitest"
 
-import { CHANNELS, DEV_API_URL, GECKO_ID, PROD_API_MATCH, channelPlan, patchManifest, resolveChannel } from "./channel.mjs"
+import {
+  channelPlan,
+  CHANNELS,
+  DEV_API_URL,
+  GECKO_ID,
+  patchManifest,
+  PROD_API_MATCH,
+  resolveChannel
+} from "./channel.mjs"
 
-const pkg = JSON.parse(readFileSync(resolve(__dirname, "../package.json"), "utf8"))
+const pkg = JSON.parse(
+  readFileSync(resolve(__dirname, "../package.json"), "utf8")
+)
 
 /**
  * What Plasmo does with package.json `manifest` (0.90): a "$VAR" placeholder takes
@@ -15,17 +25,35 @@ const pkg = JSON.parse(readFileSync(resolve(__dirname, "../package.json"), "utf8
  */
 function builtManifest(plan, browser = "chrome") {
   const fill = (v) => {
-    if (typeof v === "string") return v.startsWith("$") ? plan.env[v.slice(1)] : v
+    if (typeof v === "string")
+      return v.startsWith("$") ? plan.env[v.slice(1)] : v
     if (Array.isArray(v)) return v.map(fill)
     if (v && typeof v === "object") {
-      return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, fill(x)]).filter(([, x]) => x !== undefined))
+      return Object.fromEntries(
+        Object.entries(v)
+          .map(([k, x]) => [k, fill(x)])
+          .filter(([, x]) => x !== undefined)
+      )
     }
     return v
   }
-  const { optional_permissions, commands, host_permissions, overrides = {}, ...channelKeys } = pkg.manifest
-  const manifest = { name: pkg.displayName, version: pkg.version, ...fill(channelKeys) }
+  const {
+    optional_permissions,
+    commands,
+    host_permissions,
+    overrides = {},
+    ...channelKeys
+  } = pkg.manifest
+  const manifest = {
+    name: pkg.displayName,
+    version: pkg.version,
+    ...fill(channelKeys)
+  }
   if (manifest.browser_specific_settings) {
-    if (browser === "firefox") manifest.browser_specific_settings = { gecko: manifest.browser_specific_settings.gecko }
+    if (browser === "firefox")
+      manifest.browser_specific_settings = {
+        gecko: manifest.browser_specific_settings.gecko
+      }
     else delete manifest.browser_specific_settings
   }
   return { ...manifest, ...fill(overrides[browser] ?? {}) }
@@ -37,16 +65,24 @@ describe("resolveChannel", () => {
   })
 
   it("fails on an unknown channel", () => {
-    expect(() => resolveChannel(["--channel=nightly"], {})).toThrow(/Unknown release channel "nightly"/)
+    expect(() => resolveChannel(["--channel=nightly"], {})).toThrow(
+      /Unknown release channel "nightly"/
+    )
   })
 
   it("reads --channel, then FLEXTAB_CHANNEL", () => {
-    expect(resolveChannel(["--zip", "--channel=stable"], { FLEXTAB_CHANNEL: "nightly" })).toBe("stable")
+    expect(
+      resolveChannel(["--zip", "--channel=stable"], {
+        FLEXTAB_CHANNEL: "nightly"
+      })
+    ).toBe("stable")
     expect(resolveChannel([], { FLEXTAB_CHANNEL: "stable" })).toBe("stable")
   })
 
   it("has no beta channel", () => {
-    expect(() => resolveChannel(["--channel=beta"], {})).toThrow(/Unknown release channel "beta"/)
+    expect(() => resolveChannel(["--channel=beta"], {})).toThrow(
+      /Unknown release channel "beta"/
+    )
   })
 })
 
@@ -63,14 +99,22 @@ describe("the stable build", () => {
   })
 
   it("carries the stable Firefox add-on id", () => {
-    expect(builtManifest(plan, "firefox").browser_specific_settings.gecko).toMatchObject({ id: GECKO_ID })
+    expect(
+      builtManifest(plan, "firefox").browser_specific_settings.gecko
+    ).toMatchObject({ id: GECKO_ID })
   })
 })
 
 describe("package.json manifest placeholders", () => {
   it("has a placeholder for every value a channel sets", () => {
-    const placeholders = JSON.stringify(pkg.manifest).match(/"\$FLEXTAB_\w+"/g).map((s) => s.slice(2, -1))
-    const used = new Set(CHANNELS.flatMap((c) => Object.keys(channelPlan(c).env)).filter((k) => k.startsWith("FLEXTAB_")))
+    const placeholders = JSON.stringify(pkg.manifest)
+      .match(/"\$FLEXTAB_\w+"/g)
+      .map((s) => s.slice(2, -1))
+    const used = new Set(
+      CHANNELS.flatMap((c) => Object.keys(channelPlan(c).env)).filter((k) =>
+        k.startsWith("FLEXTAB_")
+      )
+    )
     expect(new Set(placeholders)).toEqual(used)
     // Stable keeps package.json's name.
     expect(channelPlan("stable").env).not.toHaveProperty("FLEXTAB_EXT_NAME")
@@ -91,18 +135,31 @@ describe("the dev build", () => {
   })
 
   it("runs its content scripts on the dev API host, and stable keeps the production host", () => {
-    const built = { name: "x", content_scripts: [{ matches: [PROD_API_MATCH], js: ["a.js"] }, { matches: ["https://other.example/*"], js: ["b.js"] }] }
+    const built = {
+      name: "x",
+      content_scripts: [
+        { matches: [PROD_API_MATCH], js: ["a.js"] },
+        { matches: ["https://other.example/*"], js: ["b.js"] }
+      ]
+    }
     expect(patchManifest(built, "dev").content_scripts).toEqual([
       { matches: [`${DEV_API_URL}/*`], js: ["a.js"] },
-      { matches: ["https://other.example/*"], js: ["b.js"] },
+      { matches: ["https://other.example/*"], js: ["b.js"] }
     ])
     expect(patchManifest(built, "stable")).toEqual(built)
     // The content script the patch exists for is still written for the production host.
-    expect(readFileSync(resolve(__dirname, "../src/contents/auth-capture.ts"), "utf8")).toContain(`matches: ["${PROD_API_MATCH}"]`)
+    expect(
+      readFileSync(
+        resolve(__dirname, "../src/contents/auth-capture.ts"),
+        "utf8"
+      )
+    ).toContain(`matches: ["${PROD_API_MATCH}"]`)
   })
 
   it("never carries the store's Firefox add-on id", () => {
-    expect(builtManifest(plan, "firefox").browser_specific_settings?.gecko?.id).toBeUndefined()
+    expect(
+      builtManifest(plan, "firefox").browser_specific_settings?.gecko?.id
+    ).toBeUndefined()
   })
 })
 
@@ -115,23 +172,34 @@ describe("the Firefox manifest", () => {
       strict_min_version: "140.0",
       data_collection_permissions: {
         required: ["none"],
-        optional: ["personallyIdentifyingInfo", "authenticationInfo", "bookmarksInfo", "technicalAndInteraction"],
-      },
+        optional: [
+          "personallyIdentifyingInfo",
+          "authenticationInfo",
+          "bookmarksInfo",
+          "technicalAndInteraction"
+        ]
+      }
     })
   })
 
   it("asks for Firefox for Android 142, the first that reads data_collection_permissions", () => {
-    expect(firefox.browser_specific_settings.gecko_android).toEqual({ strict_min_version: "142.0" })
+    expect(firefox.browser_specific_settings.gecko_android).toEqual({
+      strict_min_version: "142.0"
+    })
   })
 
   it("drops the Chrome-only favicon permission for Firefox and keeps the rest", () => {
-    expect(firefox.permissions).toEqual(pkg.manifest.permissions.filter((p) => p !== "favicon"))
+    expect(firefox.permissions).toEqual(
+      pkg.manifest.permissions.filter((p) => p !== "favicon")
+    )
     expect(chrome.permissions).toContain("favicon")
   })
 })
 
 describe("the channel the code reports", () => {
   it("is stable, inlined through a PLASMO_PUBLIC variable", () => {
-    expect(channelPlan("stable").env.PLASMO_PUBLIC_FLEXTAB_CHANNEL).toBe("stable")
+    expect(channelPlan("stable").env.PLASMO_PUBLIC_FLEXTAB_CHANNEL).toBe(
+      "stable"
+    )
   })
 })

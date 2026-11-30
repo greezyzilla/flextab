@@ -1,4 +1,5 @@
 import { create } from "zustand"
+
 import type { SyncLimitNotice } from "~src/services/syncLimit"
 
 export type SyncStatus =
@@ -61,7 +62,14 @@ export const useSyncStore = create<SyncState>((set) => ({
   setConflictPending: (conflictPending) => set({ conflictPending }),
   setLimit: (limit) => set({ limit }),
   markSynced: () => set({ lastSyncedAt: Date.now() }),
-  reset: () => set({ status: "paused", lastSyncedAt: null, dirty: false, conflictPending: false, limit: null }),
+  reset: () =>
+    set({
+      status: "paused",
+      lastSyncedAt: null,
+      dirty: false,
+      conflictPending: false,
+      limit: null
+    })
 }))
 
 export function formatRelativeTime(ts: number | null): string {

@@ -1,4 +1,5 @@
 import { create } from "zustand"
+
 import type { OpenTabPreview } from "~src/services/moveOpenTab"
 
 /**
@@ -11,9 +12,12 @@ interface OpenTabPreviewState {
   show: (preview: OpenTabPreview | null) => void
 }
 
-const key = (p: OpenTabPreview | null) => (p ? `${p.tabId}|${p.slot.windowId}|${p.slot.index}` : "")
+const key = (p: OpenTabPreview | null) =>
+  p ? `${p.tabId}|${p.slot.windowId}|${p.slot.index}` : ""
 
 export const useOpenTabPreview = create<OpenTabPreviewState>((set, get) => ({
   preview: null,
-  show: (preview) => { if (key(get().preview) !== key(preview)) set({ preview }) },
+  show: (preview) => {
+    if (key(get().preview) !== key(preview)) set({ preview })
+  }
 }))

@@ -2,6 +2,7 @@
 // VS Code expose it from their palettes. Pure: the palette renders and runs them.
 
 import type { ThemeMode } from "~src/lib/theme"
+
 import { rank } from "./searchIndex"
 
 export interface ActionHit {
@@ -15,9 +16,21 @@ export interface ActionHit {
 }
 
 const THEME_ACTIONS: { theme: ThemeMode; title: string; words: string[] }[] = [
-  { theme: "system", title: "Use system theme", words: ["theme", "mode", "appearance", "auto", "device", "os"] },
-  { theme: "light", title: "Use light theme", words: ["theme", "mode", "appearance", "day"] },
-  { theme: "dark", title: "Use dark theme", words: ["theme", "mode", "appearance", "night"] },
+  {
+    theme: "system",
+    title: "Use system theme",
+    words: ["theme", "mode", "appearance", "auto", "device", "os"]
+  },
+  {
+    theme: "light",
+    title: "Use light theme",
+    words: ["theme", "mode", "appearance", "day"]
+  },
+  {
+    theme: "dark",
+    title: "Use dark theme",
+    words: ["theme", "mode", "appearance", "night"]
+  }
 ]
 
 /** Commands whose title or keywords start with the query. Two letters at least,
@@ -30,7 +43,16 @@ export function searchActions(rawQuery: string, theme: ThemeMode): ActionHit[] {
     const byTitle = rank(q, a.title)
     const score = byTitle ?? (a.words.some((w) => w.startsWith(q)) ? 1 : null)
     if (score === null) continue
-    hits.push({ hit: { kind: "action", key: `action:theme:${a.theme}`, title: a.title, theme: a.theme, current: a.theme === theme }, score })
+    hits.push({
+      hit: {
+        kind: "action",
+        key: `action:theme:${a.theme}`,
+        title: a.title,
+        theme: a.theme,
+        current: a.theme === theme
+      },
+      score
+    })
   }
   return hits.sort((x, y) => x.score - y.score).map((h) => h.hit)
 }

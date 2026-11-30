@@ -1,4 +1,19 @@
-import { Bookmark, Boxes, Cloud, Gauge, History, KeyRound, LayoutGrid, List, MousePointerClick, Palette, PanelsTopLeft, Type, User } from "lucide-react"
+import {
+  Bookmark,
+  Boxes,
+  Cloud,
+  Gauge,
+  History,
+  KeyRound,
+  LayoutGrid,
+  List,
+  MousePointerClick,
+  Palette,
+  PanelsTopLeft,
+  Type,
+  User
+} from "lucide-react"
+
 import { Icon } from "~src/components/ui/icon"
 
 /** Settings › topic icons: one Lucide glyph per topic, nav size. */

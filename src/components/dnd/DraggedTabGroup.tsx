@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef } from "react"
+
 import type { SavedGroup } from "~src/types"
 
 interface DraggedTabGroupProps {
@@ -17,13 +18,16 @@ export function DraggedTabGroup({ group }: DraggedTabGroupProps) {
   const holder = useRef<HTMLDivElement>(null)
 
   useLayoutEffect(() => {
-    const card = document.querySelector<HTMLElement>(`[data-group-card="${CSS.escape(group.id)}"]`)
+    const card = document.querySelector<HTMLElement>(
+      `[data-group-card="${CSS.escape(group.id)}"]`
+    )
     const box = holder.current
     if (!card || !box) return
     const copy = card.cloneNode(true) as HTMLElement
     copy.removeAttribute("data-group-card")
     copy.classList.remove("ring-2", "ring-[var(--accent)]") // a search flash is not part of the card
-    for (const el of [copy, ...copy.querySelectorAll("[id]")]) el.removeAttribute("id") // ids stay unique
+    for (const el of [copy, ...copy.querySelectorAll("[id]")])
+      el.removeAttribute("id") // ids stay unique
     box.replaceChildren(copy)
     // Same place inside the overlay as the card inside its sortable row.
     const row = card.parentElement
@@ -35,7 +39,11 @@ export function DraggedTabGroup({ group }: DraggedTabGroupProps) {
 
   return (
     <div aria-hidden inert className="cursor-grabbing">
-      <div ref={holder} data-dragged-group={group.id} className="rounded-card bg-black-900 shadow-lg" />
+      <div
+        ref={holder}
+        data-dragged-group={group.id}
+        className="rounded-card bg-black-900 shadow-lg"
+      />
     </div>
   )
 }

@@ -12,11 +12,27 @@ export function useCommandShortcuts(enabled = true): Record<string, string> {
     if (!enabled) return
     let live = true
     try {
-      chrome.commands.getAll()
-        .then((all) => { if (live) setShortcuts(Object.fromEntries(all.filter((c) => c.name).map((c) => [c.name!, c.shortcut ?? ""]))) })
-        .catch(() => { /* no commands API: show nothing */ })
-    } catch (_) { /* no extension context */ }
-    return () => { live = false }
+      chrome.commands
+        .getAll()
+        .then((all) => {
+          if (live)
+            setShortcuts(
+              Object.fromEntries(
+                all
+                  .filter((c) => c.name)
+                  .map((c) => [c.name!, c.shortcut ?? ""])
+              )
+            )
+        })
+        .catch(() => {
+          /* no commands API: show nothing */
+        })
+    } catch (_) {
+      /* no extension context */
+    }
+    return () => {
+      live = false
+    }
   }, [enabled])
   return shortcuts
 }

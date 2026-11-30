@@ -1,4 +1,5 @@
 import * as React from "react"
+
 import { Modal, ModalFooter, ModalHeader } from "./modal"
 
 interface ConfirmDialogProps {
@@ -29,7 +30,7 @@ export function ConfirmDialog({
   cancelLabel = "Cancel",
   destructive = true,
   start,
-  onConfirm,
+  onConfirm
 }: ConfirmDialogProps) {
   return (
     <Modal kind="alert" size="s" open={open} onOpenChange={onOpenChange}>
@@ -40,7 +41,10 @@ export function ConfirmDialog({
         primary={{
           label: confirmLabel,
           tone: destructive ? "destructive" : "primary",
-          onClick: () => { onConfirm(); onOpenChange(false) },
+          onClick: () => {
+            onConfirm()
+            onOpenChange(false)
+          }
         }}
       />
     </Modal>

@@ -17,11 +17,23 @@ export interface TabGroup {
  * Tab Event Listeners and Monitoring
  */
 export class TabEventManager {
-  static onTabUpdated(callback: (tabId: number, changeInfo: chrome.tabs.OnUpdatedInfo, tab: chrome.tabs.Tab) => void): void {
+  static onTabUpdated(
+    callback: (
+      tabId: number,
+      changeInfo: chrome.tabs.OnUpdatedInfo,
+      tab: chrome.tabs.Tab
+    ) => void
+  ): void {
     chrome.tabs.onUpdated.addListener(callback)
   }
 
-  static removeTabUpdatedListener(callback: (tabId: number, changeInfo: chrome.tabs.OnUpdatedInfo, tab: chrome.tabs.Tab) => void): void {
+  static removeTabUpdatedListener(
+    callback: (
+      tabId: number,
+      changeInfo: chrome.tabs.OnUpdatedInfo,
+      tab: chrome.tabs.Tab
+    ) => void
+  ): void {
     chrome.tabs.onUpdated.removeListener(callback)
   }
 
@@ -29,31 +41,45 @@ export class TabEventManager {
     chrome.tabs.onCreated.addListener(callback)
   }
 
-  static removeTabCreatedListener(callback: (tab: chrome.tabs.Tab) => void): void {
+  static removeTabCreatedListener(
+    callback: (tab: chrome.tabs.Tab) => void
+  ): void {
     chrome.tabs.onCreated.removeListener(callback)
   }
 
-  static onTabRemoved(callback: (tabId: number, removeInfo: chrome.tabs.OnRemovedInfo) => void): void {
+  static onTabRemoved(
+    callback: (tabId: number, removeInfo: chrome.tabs.OnRemovedInfo) => void
+  ): void {
     chrome.tabs.onRemoved.addListener(callback)
   }
 
-  static removeTabRemovedListener(callback: (tabId: number, removeInfo: chrome.tabs.OnRemovedInfo) => void): void {
+  static removeTabRemovedListener(
+    callback: (tabId: number, removeInfo: chrome.tabs.OnRemovedInfo) => void
+  ): void {
     chrome.tabs.onRemoved.removeListener(callback)
   }
 
-  static onTabActivated(callback: (activeInfo: chrome.tabs.OnActivatedInfo) => void): void {
+  static onTabActivated(
+    callback: (activeInfo: chrome.tabs.OnActivatedInfo) => void
+  ): void {
     chrome.tabs.onActivated.addListener(callback)
   }
 
-  static removeTabActivatedListener(callback: (activeInfo: chrome.tabs.OnActivatedInfo) => void): void {
+  static removeTabActivatedListener(
+    callback: (activeInfo: chrome.tabs.OnActivatedInfo) => void
+  ): void {
     chrome.tabs.onActivated.removeListener(callback)
   }
 
-  static onTabMoved(callback: (tabId: number, moveInfo: chrome.tabs.OnMovedInfo) => void): void {
+  static onTabMoved(
+    callback: (tabId: number, moveInfo: chrome.tabs.OnMovedInfo) => void
+  ): void {
     chrome.tabs.onMoved.addListener(callback)
   }
 
-  static removeTabMovedListener(callback: (tabId: number, moveInfo: chrome.tabs.OnMovedInfo) => void): void {
+  static removeTabMovedListener(
+    callback: (tabId: number, moveInfo: chrome.tabs.OnMovedInfo) => void
+  ): void {
     chrome.tabs.onMoved.removeListener(callback)
   }
 }

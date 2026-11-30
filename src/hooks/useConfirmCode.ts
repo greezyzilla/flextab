@@ -1,19 +1,34 @@
 import { useCallback, useEffect, useState } from "react"
-import { ApiError, apiConfirmItsYou, apiSendConfirmCode, problemText } from "~src/services/api"
+
+import {
+  apiConfirmItsYou,
+  ApiError,
+  apiSendConfirmCode,
+  problemText
+} from "~src/services/api"
 
 /** What went wrong, short enough for a dialog's one status line, and whether a new code helps. */
-export interface ConfirmProblem { text: string; resend: boolean }
+export interface ConfirmProblem {
+  text: string
+  resend: boolean
+}
 
 // The server words every problem; the link to a new code shows where it offers
 // one (action send_new_code), or after a send that failed for another reason
 // than the per-address wait.
 function sendProblem(err: unknown): ConfirmProblem {
   const throttled = err instanceof ApiError && err.code === "email_throttled"
-  return { text: problemText(err, "Couldn't send the code."), resend: !throttled }
+  return {
+    text: problemText(err, "Couldn't send the code."),
+    resend: !throttled
+  }
 }
 
 function confirmProblem(err: unknown): ConfirmProblem {
-  return { text: problemText(err, "FlexTab is busy. Try again in a moment."), resend: err instanceof ApiError && err.action === "send_new_code" }
+  return {
+    text: problemText(err, "FlexTab is busy. Try again in a moment."),
+    resend: err instanceof ApiError && err.action === "send_new_code"
+  }
 }
 
 /**
@@ -29,7 +44,13 @@ export function useConfirmCode(open: boolean) {
   const send = useCallback(async () => {
     setSending(true)
     setProblem(null)
-    try { await apiSendConfirmCode() } catch (err) { setProblem(sendProblem(err)) } finally { setSending(false) }
+    try {
+      await apiSendConfirmCode()
+    } catch (err) {
+      setProblem(sendProblem(err))
+    } finally {
+      setSending(false)
+    }
   }, [])
 
   useEffect(() => {
@@ -43,8 +64,24 @@ export function useConfirmCode(open: boolean) {
   /** True once this session is confirmed; otherwise the problem is set. */
   const confirm = async (): Promise<boolean> => {
     setProblem(null)
-    try { await apiConfirmItsYou(digits); return true } catch (err) { setProblem(confirmProblem(err)); return false }
+    try {
+      await apiConfirmItsYou(digits)
+      return true
+    } catch (err) {
+      setProblem(confirmProblem(err))
+      return false
+    }
   }
 
-  return { code, setCode, digits, ready: digits.length === 6, problem, setProblem, sending, send, confirm }
+  return {
+    code,
+    setCode,
+    digits,
+    ready: digits.length === 6,
+    problem,
+    setProblem,
+    sending,
+    send,
+    confirm
+  }
 }

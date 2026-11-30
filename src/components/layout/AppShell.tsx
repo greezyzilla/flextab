@@ -1,23 +1,35 @@
-import { ContentPanel, LeftPanel, ProfilePanel, RightPanel, Drawer, DragOverlayContent } from "~src/components"
-import { Icon } from "~src/components/ui/icon"
-import { Menu, PanelRight } from "lucide-react"
-import { SearchBar } from "~src/components/SearchBar"
-import { SyncStatusIndicator } from "~src/components/SyncStatusIndicator"
-import { Toaster } from "~src/components/ui/sonner"
-import { SaveAllDialog } from "~src/components/SaveAllDialog"
-import { ShortcutsDialog } from "~src/components/ShortcutsDialog";
-import { SettingsNav, SettingsContent, isSettingsRoute } from "~src/components/SettingsPage"
-import { useRoute } from "~src/lib/route"
-import { IconButton } from "~src/components/ui/button"
 import { DndContext, DragOverlay } from "@dnd-kit/core"
+import { Menu, PanelRight } from "lucide-react"
+
+import {
+  ContentPanel,
+  DragOverlayContent,
+  Drawer,
+  LeftPanel,
+  ProfilePanel,
+  RightPanel
+} from "~src/components"
+import { SaveAllDialog } from "~src/components/SaveAllDialog"
+import { SearchBar } from "~src/components/SearchBar"
+import {
+  isSettingsRoute,
+  SettingsContent,
+  SettingsNav
+} from "~src/components/SettingsPage"
+import { ShortcutsDialog } from "~src/components/ShortcutsDialog"
+import { SyncStatusIndicator } from "~src/components/SyncStatusIndicator"
+import { IconButton } from "~src/components/ui/button"
+import { Icon } from "~src/components/ui/icon"
+import { Toaster } from "~src/components/ui/sonner"
+import { useBackgroundNotices } from "~src/hooks/useBackgroundNotices"
 import { useDragAndDrop } from "~src/hooks/useDragAndDrop"
 import { useKeyboardShortcuts } from "~src/hooks/useKeyboardShortcuts"
-import { useTheme } from "~src/hooks/useTheme"
-import { useShellShapeMirror } from "~src/hooks/useShellShapeMirror"
 import { useShellLayout } from "~src/hooks/useMediaQuery"
-import { useBackgroundNotices } from "~src/hooks/useBackgroundNotices"
-import { useUIStore } from "~src/store/useUIStore"
+import { useShellShapeMirror } from "~src/hooks/useShellShapeMirror"
+import { useTheme } from "~src/hooks/useTheme"
+import { useRoute } from "~src/lib/route"
 import { useSavedSpacesStore } from "~src/store/useSavedSpacesStore"
+import { useUIStore } from "~src/store/useUIStore"
 
 function MenuIcon() {
   return <Icon icon={Menu} size="lg" />
@@ -47,14 +59,17 @@ export function AppShell() {
     draggedTab,
     draggedSavedTab,
     draggedGroup,
-    draggedContainer,
+    draggedContainer
   } = useDragAndDrop()
 
   const { leftInline, rightInline } = useShellLayout()
   const {
-    leftDrawerOpen, rightDrawerOpen,
-    setLeftDrawerOpen, setRightDrawerOpen,
-    toggleLeftDrawer, toggleRightDrawer,
+    leftDrawerOpen,
+    rightDrawerOpen,
+    setLeftDrawerOpen,
+    setRightDrawerOpen,
+    toggleLeftDrawer,
+    toggleRightDrawer
   } = useUIStore()
   const inSettings = isSettingsRoute(useRoute())
   // With no spaces the tree panel has nothing to show, so the clean slate
@@ -68,8 +83,7 @@ export function AppShell() {
       onDragOver={handleDragOver}
       onDragMove={handleDragMove}
       onDragCancel={handleDragCancel}
-      collisionDetection={collisionDetectionStrategy}
-    >
+      collisionDetection={collisionDetectionStrategy}>
       <div className="flex h-screen w-screen bg-black-900 overflow-hidden">
         <ProfilePanel />
 
@@ -87,7 +101,11 @@ export function AppShell() {
             {noSpaces ? null : leftInline ? (
               <LeftPanel />
             ) : (
-              <Drawer id="navigation-drawer" side="left" open={leftDrawerOpen} onClose={() => setLeftDrawerOpen(false)}>
+              <Drawer
+                id="navigation-drawer"
+                side="left"
+                open={leftDrawerOpen}
+                onClose={() => setLeftDrawerOpen(false)}>
                 <LeftPanel />
               </Drawer>
             )}
@@ -96,13 +114,35 @@ export function AppShell() {
               <header className="h-16 px-3 sm:px-5 flex items-center justify-between gap-2 border-b border-line shrink-0">
                 <div className="flex items-center gap-2 flex-1 min-w-0">
                   {!leftInline && !noSpaces && (
-                    <IconButton onClick={toggleLeftDrawer} size="lg" className="shrink-0" tooltip="Spaces & navigation" tooltipSide="bottom" aria-label="Toggle navigation" aria-haspopup="dialog" aria-expanded={leftDrawerOpen} aria-controls={leftDrawerOpen ? "navigation-drawer" : undefined}>
+                    <IconButton
+                      onClick={toggleLeftDrawer}
+                      size="lg"
+                      className="shrink-0"
+                      tooltip="Spaces & navigation"
+                      tooltipSide="bottom"
+                      aria-label="Toggle navigation"
+                      aria-haspopup="dialog"
+                      aria-expanded={leftDrawerOpen}
+                      aria-controls={
+                        leftDrawerOpen ? "navigation-drawer" : undefined
+                      }>
                       <MenuIcon />
                     </IconButton>
                   )}
                   <SearchBar />
                   {!rightInline && (
-                    <IconButton onClick={toggleRightDrawer} size="lg" className="shrink-0" tooltip="Opened tabs" tooltipSide="bottom" aria-label="Toggle opened tabs" aria-haspopup="dialog" aria-expanded={rightDrawerOpen} aria-controls={rightDrawerOpen ? "opened-tabs-drawer" : undefined}>
+                    <IconButton
+                      onClick={toggleRightDrawer}
+                      size="lg"
+                      className="shrink-0"
+                      tooltip="Opened tabs"
+                      tooltipSide="bottom"
+                      aria-label="Toggle opened tabs"
+                      aria-haspopup="dialog"
+                      aria-expanded={rightDrawerOpen}
+                      aria-controls={
+                        rightDrawerOpen ? "opened-tabs-drawer" : undefined
+                      }>
                       <OpenedTabsIcon />
                     </IconButton>
                   )}
@@ -117,7 +157,11 @@ export function AppShell() {
             {rightInline ? (
               <RightPanel />
             ) : (
-              <Drawer id="opened-tabs-drawer" side="right" open={rightDrawerOpen} onClose={() => setRightDrawerOpen(false)}>
+              <Drawer
+                id="opened-tabs-drawer"
+                side="right"
+                open={rightDrawerOpen}
+                onClose={() => setRightDrawerOpen(false)}>
                 <RightPanel />
               </Drawer>
             )}
@@ -125,7 +169,7 @@ export function AppShell() {
         )}
       </div>
 
-      <DragOverlay style={{ zIndex: 1000, pointerEvents: 'none' }}>
+      <DragOverlay style={{ zIndex: 1000, pointerEvents: "none" }}>
         <DragOverlayContent
           activeId={activeId}
           draggedGroup={draggedGroup}

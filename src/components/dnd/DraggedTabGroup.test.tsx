@@ -1,7 +1,9 @@
-import { describe, expect, it } from "vitest"
 import { render, screen } from "@testing-library/react"
-import { DraggedTabGroup } from "./DraggedTabGroup"
+import { describe, expect, it } from "vitest"
+
 import type { SavedGroup } from "~src/types"
+
+import { DraggedTabGroup } from "./DraggedTabGroup"
 
 const group: SavedGroup = { id: "g1", name: "Radio", order: 0, tabs: [] }
 
@@ -10,12 +12,21 @@ describe("DraggedTabGroup", () => {
   it("copies the group's card as rendered, inert, on the page colour, in the card's own place", () => {
     render(
       <div style={{ paddingTop: "12px", paddingInline: "20px" }}>
-        <div data-group-card="g1" id="card-g1" className="rounded-card border ring-2 ring-[var(--accent)]">
-          <span>Radio</span><span>2 tabs</span><a href="https://a.example">Station one</a>
+        <div
+          data-group-card="g1"
+          id="card-g1"
+          className="rounded-card border ring-2 ring-[var(--accent)]">
+          <span>Radio</span>
+          <span>2 tabs</span>
+          <a href="https://a.example">Station one</a>
         </div>
-      </div>,
+      </div>
     )
-    const { container } = render(<div><DraggedTabGroup group={group} /></div>)
+    const { container } = render(
+      <div>
+        <DraggedTabGroup group={group} />
+      </div>
+    )
     const holder = container.querySelector('[data-dragged-group="g1"]')!
     const copy = holder.firstElementChild as HTMLElement
     expect(copy.textContent).toBe("Radio2 tabsStation one")
@@ -33,7 +44,11 @@ describe("DraggedTabGroup", () => {
   })
 
   it("draws nothing when the card is not on the page", () => {
-    const { container } = render(<DraggedTabGroup group={{ ...group, id: "gone" }} />)
-    expect(container.querySelector('[data-dragged-group="gone"]')!.childElementCount).toBe(0)
+    const { container } = render(
+      <DraggedTabGroup group={{ ...group, id: "gone" }} />
+    )
+    expect(
+      container.querySelector('[data-dragged-group="gone"]')!.childElementCount
+    ).toBe(0)
   })
 })

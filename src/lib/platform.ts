@@ -8,16 +8,29 @@ export function isMac(): boolean {
   return /mac/i.test(nav.userAgentData?.platform || nav.platform)
 }
 
-const MAC_SYMBOLS: Record<string, string> = { Command: "⌘", Ctrl: "⌃", MacCtrl: "⌃", Alt: "⌥", Option: "⌥", Shift: "⇧" }
+const MAC_SYMBOLS: Record<string, string> = {
+  Command: "⌘",
+  Ctrl: "⌃",
+  MacCtrl: "⌃",
+  Alt: "⌥",
+  Option: "⌥",
+  Shift: "⇧"
+}
 
 /** Split a shortcut like "Alt+Shift+S" or "Mod+K" into the keys to show. */
 export function shortcutKeys(shortcut: string, mac = isMac()): string[] {
   // Chrome on macOS reports commands as symbols without "+" ("⌥⇧S").
-  const parts = shortcut.includes("+") ? shortcut.split("+") : shortcut.match(/[⌘⌥⇧⌃]|[^⌘⌥⇧⌃]+/g) ?? []
+  const parts = shortcut.includes("+")
+    ? shortcut.split("+")
+    : (shortcut.match(/[⌘⌥⇧⌃]|[^⌘⌥⇧⌃]+/g) ?? [])
   return parts.filter(Boolean).map((part) => {
     if (part === "Mod") return mac ? "⌘" : "Ctrl"
     if (part === "Enter") return "↵"
-    return mac ? (MAC_SYMBOLS[part] ?? part) : part === "Command" ? "Ctrl" : part
+    return mac
+      ? (MAC_SYMBOLS[part] ?? part)
+      : part === "Command"
+        ? "Ctrl"
+        : part
   })
 }
 

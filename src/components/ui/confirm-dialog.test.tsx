@@ -1,10 +1,19 @@
-import { describe, expect, it, vi } from "vitest"
 import { render, screen } from "@testing-library/react"
+import { describe, expect, it, vi } from "vitest"
+
 import { ConfirmDialog } from "./confirm-dialog"
 
-const setup = (destructive?: boolean) => render(
-  <ConfirmDialog open onOpenChange={vi.fn()} title="Delete group?" message="Gone." destructive={destructive} onConfirm={vi.fn()} />,
-)
+const setup = (destructive?: boolean) =>
+  render(
+    <ConfirmDialog
+      open
+      onOpenChange={vi.fn()}
+      title="Delete group?"
+      message="Gone."
+      destructive={destructive}
+      onConfirm={vi.fn()}
+    />
+  )
 
 describe("ConfirmDialog", () => {
   it("paints a destructive confirm red, without the accent gradient that would cover it", () => {
@@ -16,6 +25,8 @@ describe("ConfirmDialog", () => {
 
   it("keeps the accent fill for a non-destructive confirm", () => {
     setup(false)
-    expect(screen.getByRole("button", { name: "Delete" })).toHaveClass("accent-fill")
+    expect(screen.getByRole("button", { name: "Delete" })).toHaveClass(
+      "accent-fill"
+    )
   })
 })

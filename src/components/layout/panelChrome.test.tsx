@@ -3,7 +3,9 @@ import { afterEach, describe, expect, it } from "vitest"
 
 import { AppVersion } from "./panelChrome"
 
-const runtime = chrome.runtime as unknown as { getManifest?: () => chrome.runtime.Manifest }
+const runtime = chrome.runtime as unknown as {
+  getManifest?: () => chrome.runtime.Manifest
+}
 const original = runtime.getManifest
 
 afterEach(() => {

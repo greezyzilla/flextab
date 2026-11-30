@@ -15,5 +15,5 @@ export const useOverCapNotice = create<OverCapNoticeState>((set) => ({
   tabs: 0,
   cap: 0,
   open: (tabs, cap) => set({ pending: true, tabs, cap }),
-  close: () => set({ pending: false, tabs: 0, cap: 0 }),
+  close: () => set({ pending: false, tabs: 0, cap: 0 })
 }))

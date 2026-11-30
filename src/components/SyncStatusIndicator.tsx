@@ -1,22 +1,24 @@
-import { useEffect, useMemo, useState } from "react"
 import type { LucideIcon } from "lucide-react"
 import { Cloud, CloudOff, HardDrive, RefreshCw } from "lucide-react"
-import { useSyncStore, formatRelativeTime } from "~src/store/useSyncStore"
+import { useEffect, useMemo, useState } from "react"
+
+import { navigate } from "~src/lib/route"
+import { SIGN_IN_ROUTE } from "~src/lib/workspaceAccess"
+import { requestApiAccess } from "~src/services/apiAccess"
+import { spaceTabCount } from "~src/services/spacesTree"
+import { syncNow } from "~src/services/syncEngine"
+import { limitSummary } from "~src/services/syncLimit"
+import { checkForUpdateNow } from "~src/services/updateRequired"
 import { useAuthStore } from "~src/store/useAuthStore"
 import { NEAR_CAP, tabCap, usePlanStore } from "~src/store/usePlanStore"
 import { useSavedSpacesStore } from "~src/store/useSavedSpacesStore"
-import { spaceTabCount } from "~src/services/spacesTree"
-import { limitSummary } from "~src/services/syncLimit"
-import { syncNow } from "~src/services/syncEngine"
-import { requestApiAccess } from "~src/services/apiAccess"
-import { checkForUpdateNow } from "~src/services/updateRequired"
-import { Tooltip, TooltipTrigger, TooltipContent } from "./ui/tooltip"
-import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover"
-import { Button } from "./ui/button"
-import { SyncDirtyDot, SyncGlyph } from "./ui/sync-mark"
+import { formatRelativeTime, useSyncStore } from "~src/store/useSyncStore"
+
 import { UsageBar } from "./settings/shared"
-import { navigate } from "~src/lib/route"
-import { SIGN_IN_ROUTE } from "~src/lib/workspaceAccess"
+import { Button } from "./ui/button"
+import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover"
+import { SyncDirtyDot, SyncGlyph } from "./ui/sync-mark"
+import { Tooltip, TooltipContent, TooltipTrigger } from "./ui/tooltip"
 
 /**
  * Header sync badge.
@@ -48,10 +50,15 @@ export function SyncStatusIndicator() {
   const apiAccess = useSyncStore((s) => s.apiAccess)
   const updateRequired = useSyncStore((s) => s.updateRequired)
   // "Check for update": idle, asking the browser, an update coming, or none yet.
-  const [updateCheck, setUpdateCheck] = useState<"idle" | "checking" | "coming" | "none">("idle")
+  const [updateCheck, setUpdateCheck] = useState<
+    "idle" | "checking" | "coming" | "none"
+  >("idle")
   const plan = usePlanStore((s) => s.status)
   const savedSpaces = useSavedSpacesStore((s) => s.savedSpaces)
-  const tabs = useMemo(() => savedSpaces.reduce((n, sp) => n + spaceTabCount(sp), 0), [savedSpaces])
+  const tabs = useMemo(
+    () => savedSpaces.reduce((n, sp) => n + spaceTabCount(sp), 0),
+    [savedSpaces]
+  )
   const [open, setOpen] = useState(false)
 
   // The cap belongs to the account: reload it when the account changes.
@@ -117,17 +124,19 @@ export function SyncStatusIndicator() {
     Icon = CloudOff
     cls = "text-warning"
     label = "Update needed"
-    detail = updateCheck === "coming"
-      ? "Updating now. FlexTab reopens on the new version."
-      : updateCheck === "none"
-        ? "No update yet. FlexTab installs it as soon as the store has it. Your tabs stay on this device."
-        : "This version of FlexTab is too old to sync. Your tabs stay on this device until it updates."
+    detail =
+      updateCheck === "coming"
+        ? "Updating now. FlexTab reopens on the new version."
+        : updateCheck === "none"
+          ? "No update yet. FlexTab installs it as soon as the store has it. Your tabs stay on this device."
+          : "This version of FlexTab is too old to sync. Your tabs stay on this device until it updates."
     spin = updateCheck === "checking"
   } else if (blocked) {
     Icon = CloudOff
     cls = "text-warning"
     label = "Sync off"
-    detail = "Your browser turned off FlexTab's access to its server. Your tabs stay on this device until you allow it again."
+    detail =
+      "Your browser turned off FlexTab's access to its server. Your tabs stay on this device until you allow it again."
     spin = false
   } else if (paused) {
     Icon = CloudOff
@@ -139,7 +148,8 @@ export function SyncStatusIndicator() {
     Icon = CloudOff
     cls = "text-danger"
     label = "Sync conflict"
-    detail = "Sync is paused until you choose which changes to keep. Your tabs are safe on this device."
+    detail =
+      "Sync is paused until you choose which changes to keep. Your tabs are safe on this device."
   } else if (showDirty) {
     detail =
       status === "paused"
@@ -153,7 +163,11 @@ export function SyncStatusIndicator() {
     return (
       <Tooltip>
         <TooltipTrigger asChild>
-          <Button variant="quiet" size="bar" className="shrink-0" onClick={() => navigate(SIGN_IN_ROUTE)}>
+          <Button
+            variant="quiet"
+            size="bar"
+            className="shrink-0"
+            onClick={() => navigate(SIGN_IN_ROUTE)}>
             <Icon className="h-4 w-4" strokeWidth={1.75} aria-hidden />
             Sign in to sync
           </Button>
@@ -169,27 +183,38 @@ export function SyncStatusIndicator() {
   const cap = tabCap(plan)
   // Usage joins the header only when it matters: near the cap (Von Restorff),
   // and never beside another state label, so one thing asks for attention.
-  const near = !tooOld && !blocked && !paused && !showConflict && cap !== undefined && cap > 0 && tabs >= cap * NEAR_CAP
+  const near =
+    !tooOld &&
+    !blocked &&
+    !paused &&
+    !showConflict &&
+    cap !== undefined &&
+    cap > 0 &&
+    tabs >= cap * NEAR_CAP
   const usage = near ? `${tabs}/${cap}` : null
 
   return (
-    <Popover open={open} onOpenChange={(next) => { setOpen(next); if (next) void usePlanStore.getState().load() }}>
+    <Popover
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next)
+        if (next) void usePlanStore.getState().load()
+      }}>
       <PopoverTrigger asChild>
         <Button
           variant="quiet"
           size="bar-tight"
           className="relative shrink-0"
-          aria-label={`Sync status: ${label}${usage ? `, ${tabs} of ${cap} tabs` : ""}`}
-        >
+          aria-label={`Sync status: ${label}${usage ? `, ${tabs} of ${cap} tabs` : ""}`}>
           <SyncGlyph icon={Icon} tone={cls} spin={spin} />
           {tooOld && <span className="text-warning">Update needed</span>}
           {blocked && <span className="text-warning">Sync off</span>}
           {paused && <span className="text-warning">Sync paused</span>}
-          {showConflict && !paused && <span className="text-danger">Sync conflict</span>}
-          {usage && <span className="text-warning tabular-nums">{usage}</span>}
-          {!tooOld && !blocked && !paused && showDirty && (
-            <SyncDirtyDot />
+          {showConflict && !paused && (
+            <span className="text-danger">Sync conflict</span>
           )}
+          {usage && <span className="text-warning tabular-nums">{usage}</span>}
+          {!tooOld && !blocked && !paused && showDirty && <SyncDirtyDot />}
         </Button>
       </PopoverTrigger>
       <PopoverContent side="bottom" align="end">
@@ -198,31 +223,71 @@ export function SyncStatusIndicator() {
             <p className="text-fg text-sm font-medium">{label}</p>
             <p className="text-fg-subtle text-xs leading-relaxed">{detail}</p>
           </div>
-          {cap !== undefined && cap > 0 && <UsageBar label="Tabs" used={tabs} cap={cap} />}
+          {cap !== undefined && cap > 0 && (
+            <UsageBar label="Tabs" used={tabs} cap={cap} />
+          )}
           <div className="flex items-center justify-between gap-2">
-            <Button variant="link" size="sm" onClick={() => { setOpen(false); navigate("/settings/sync") }}>
+            <Button
+              variant="link"
+              size="sm"
+              onClick={() => {
+                setOpen(false)
+                navigate("/settings/sync")
+              }}>
               Sync settings
             </Button>
             {tooOld ? (
-              <Button variant="default" size="sm" disabled={updateCheck === "checking" || updateCheck === "coming"}
-                onClick={() => { setUpdateCheck("checking"); void checkForUpdateNow().then((status) => setUpdateCheck(status === "update_available" ? "coming" : "none")) }}>
+              <Button
+                variant="default"
+                size="sm"
+                disabled={
+                  updateCheck === "checking" || updateCheck === "coming"
+                }
+                onClick={() => {
+                  setUpdateCheck("checking")
+                  void checkForUpdateNow().then((status) =>
+                    setUpdateCheck(
+                      status === "update_available" ? "coming" : "none"
+                    )
+                  )
+                }}>
                 {updateCheck === "checking" ? "Checking…" : "Check for update"}
               </Button>
             ) : blocked ? (
               // Asked inside the click: browsers only prompt from a user gesture.
-              <Button variant="default" size="sm" onClick={() => { void requestApiAccess(); setOpen(false) }}>
+              <Button
+                variant="default"
+                size="sm"
+                onClick={() => {
+                  void requestApiAccess()
+                  setOpen(false)
+                }}>
                 Allow access
               </Button>
             ) : paused ? (
-              <Button variant="default" size="sm" onClick={() => { setOpen(false); navigate("/settings/plan") }}>
+              <Button
+                variant="default"
+                size="sm"
+                onClick={() => {
+                  setOpen(false)
+                  navigate("/settings/plan")
+                }}>
                 See plan
               </Button>
-            ) : showConflict && (
-              // A one-shot Sync now reopens the resolver (the stored conflict, or a
-              // fresh detection); it never turns auto-sync back on by itself.
-              <Button variant="default" size="sm" onClick={() => { setOpen(false); void syncNow() }}>
-                Resolve conflict
-              </Button>
+            ) : (
+              showConflict && (
+                // A one-shot Sync now reopens the resolver (the stored conflict, or a
+                // fresh detection); it never turns auto-sync back on by itself.
+                <Button
+                  variant="default"
+                  size="sm"
+                  onClick={() => {
+                    setOpen(false)
+                    void syncNow()
+                  }}>
+                  Resolve conflict
+                </Button>
+              )
             )}
           </div>
         </div>

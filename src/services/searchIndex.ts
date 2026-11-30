@@ -2,9 +2,13 @@
 // projects, categories, groups), each ranked the same way. Pure: the palette
 // renders these lists and decides how many to show.
 
-import type { SavedSpace, SavedTab } from "~src/types"
+import {
+  DEFAULT_CATEGORY_NAME,
+  DEFAULT_PROJECT_NAME
+} from "~src/lib/defaultPath"
 import { normalizeUrl } from "~src/lib/savedUrlIndex"
-import { DEFAULT_CATEGORY_NAME, DEFAULT_PROJECT_NAME } from "~src/lib/defaultPath"
+import type { SavedSpace, SavedTab } from "~src/types"
+
 import { isSavableTabUrl } from "./saveTabsAsGroup"
 
 export interface OpenTabHit {
@@ -79,7 +83,11 @@ function byRank<T>(hits: { hit: T; score: number }[]): T[] {
   return hits.sort((a, b) => a.score - b.score).map((h) => h.hit)
 }
 
-export function searchAll(rawQuery: string, spaces: SavedSpace[], openTabs: OpenTabInput[] = []): SearchResults {
+export function searchAll(
+  rawQuery: string,
+  spaces: SavedSpace[],
+  openTabs: OpenTabInput[] = []
+): SearchResults {
   const q = rawQuery.trim().toLowerCase()
   if (!q) return { open: [], saved: [], places: [] }
 
@@ -89,30 +97,73 @@ export function searchAll(rawQuery: string, spaces: SavedSpace[], openTabs: Open
   const places: { hit: PlaceHit; score: number }[] = []
   const place = (hit: Omit<PlaceHit, "kind" | "key">) => {
     const score = rank(q, hit.name)
-    if (score !== null) places.push({ hit: { ...hit, kind: "place", key: `place:${hit.level}:${hit.id}` }, score })
+    if (score !== null)
+      places.push({
+        hit: { ...hit, kind: "place", key: `place:${hit.level}:${hit.id}` },
+        score
+      })
   }
 
   for (const space of spaces) {
-    place({ level: "space", id: space.id, name: space.name, spaceId: space.id, path: [] })
+    place({
+      level: "space",
+      id: space.id,
+      name: space.name,
+      spaceId: space.id,
+      path: []
+    })
     for (const project of space.projects) {
-      const projectPath = isDefault(project.name, "project") ? [space.name] : [space.name, project.name]
-      place({ level: "project", id: project.id, name: project.name, spaceId: space.id, projectId: project.id, path: [space.name] })
+      const projectPath = isDefault(project.name, "project")
+        ? [space.name]
+        : [space.name, project.name]
+      place({
+        level: "project",
+        id: project.id,
+        name: project.name,
+        spaceId: space.id,
+        projectId: project.id,
+        path: [space.name]
+      })
       for (const category of project.categories) {
-        const categoryPath = isDefault(category.name, "category") ? projectPath : [...projectPath, category.name]
-        place({ level: "category", id: category.id, name: category.name, spaceId: space.id, projectId: project.id, categoryId: category.id, path: projectPath })
+        const categoryPath = isDefault(category.name, "category")
+          ? projectPath
+          : [...projectPath, category.name]
+        place({
+          level: "category",
+          id: category.id,
+          name: category.name,
+          spaceId: space.id,
+          projectId: project.id,
+          categoryId: category.id,
+          path: projectPath
+        })
         for (const group of category.groups) {
-          place({ level: "group", id: group.id, name: group.name, spaceId: space.id, projectId: project.id, categoryId: category.id, path: categoryPath })
+          place({
+            level: "group",
+            id: group.id,
+            name: group.name,
+            spaceId: space.id,
+            projectId: project.id,
+            categoryId: category.id,
+            path: categoryPath
+          })
           for (const tab of group.tabs) {
             savedUrls.add(normalizeUrl(tab.url))
             const score = rank(q, tab.title, tab.url)
             if (score === null) continue
             saved.push({
               hit: {
-                kind: "saved", key: `saved:${tab.id}`, tab,
-                spaceId: space.id, projectId: project.id, categoryId: category.id, groupId: group.id,
-                path: [...categoryPath, group.name], isOpen: openUrls.has(normalizeUrl(tab.url)),
+                kind: "saved",
+                key: `saved:${tab.id}`,
+                tab,
+                spaceId: space.id,
+                projectId: project.id,
+                categoryId: category.id,
+                groupId: group.id,
+                path: [...categoryPath, group.name],
+                isOpen: openUrls.has(normalizeUrl(tab.url))
               },
-              score,
+              score
             })
           }
         }
@@ -125,17 +176,30 @@ export function searchAll(rawQuery: string, spaces: SavedSpace[], openTabs: Open
   const windowIds = [...new Set(openTabs.map((t) => t.windowId))]
   const open: { hit: OpenTabHit; score: number }[] = []
   for (const t of openTabs) {
-    if (t.id === undefined || !isSavableTabUrl(t.url) || savedUrls.has(normalizeUrl(t.url))) continue
+    if (
+      t.id === undefined ||
+      !isSavableTabUrl(t.url) ||
+      savedUrls.has(normalizeUrl(t.url))
+    )
+      continue
     const title = t.title || t.url!
     const score = rank(q, title, t.url)
     if (score === null) continue
     open.push({
       hit: {
-        kind: "open", key: `open:${t.id}`, tabId: t.id, windowId: t.windowId,
-        windowLabel: windowIds.length > 1 ? `Window ${windowIds.indexOf(t.windowId) + 1}` : "",
-        title, url: t.url!, favicon: t.favIconUrl ?? "",
+        kind: "open",
+        key: `open:${t.id}`,
+        tabId: t.id,
+        windowId: t.windowId,
+        windowLabel:
+          windowIds.length > 1
+            ? `Window ${windowIds.indexOf(t.windowId) + 1}`
+            : "",
+        title,
+        url: t.url!,
+        favicon: t.favIconUrl ?? ""
       },
-      score,
+      score
     })
   }
 

@@ -28,15 +28,20 @@ export type SavedLocation = {
 }
 
 /** Every place each URL is saved, keyed by normalizeUrl. */
-export function buildSavedUrlIndex(spaces: SavedSpace[]): Map<string, SavedLocation[]> {
+export function buildSavedUrlIndex(
+  spaces: SavedSpace[]
+): Map<string, SavedLocation[]> {
   const index = new Map<string, SavedLocation[]>()
   for (const space of spaces) {
     for (const project of space.projects) {
       for (const category of project.categories) {
         for (const group of category.groups) {
           const loc: SavedLocation = {
-            spaceId: space.id, projectId: project.id, categoryId: category.id, groupId: group.id,
-            path: `${space.name} › ${project.name} › ${category.name} › ${group.name}`,
+            spaceId: space.id,
+            projectId: project.id,
+            categoryId: category.id,
+            groupId: group.id,
+            path: `${space.name} › ${project.name} › ${category.name} › ${group.name}`
           }
           const seen = new Set<string>()
           for (const tab of group.tabs) {
@@ -44,7 +49,8 @@ export function buildSavedUrlIndex(spaces: SavedSpace[]): Map<string, SavedLocat
             if (!key || seen.has(key)) continue
             seen.add(key)
             const list = index.get(key)
-            if (list) list.push(loc); else index.set(key, [loc])
+            if (list) list.push(loc)
+            else index.set(key, [loc])
           }
         }
       }
@@ -54,7 +60,11 @@ export function buildSavedUrlIndex(spaces: SavedSpace[]): Map<string, SavedLocat
 }
 
 /** Distinct places (other than `exceptGroupId`) where any of `urls` is already saved. */
-export function savedElsewhere(spaces: SavedSpace[], urls: (string | undefined)[], exceptGroupId?: string): SavedLocation[] {
+export function savedElsewhere(
+  spaces: SavedSpace[],
+  urls: (string | undefined)[],
+  exceptGroupId?: string
+): SavedLocation[] {
   const index = buildSavedUrlIndex(spaces)
   const out = new Map<string, SavedLocation>()
   for (const url of urls) {
@@ -66,13 +76,19 @@ export function savedElsewhere(spaces: SavedSpace[], urls: (string | undefined)[
 }
 
 /** "Saved in Work › Sprint" / "Saved in 2 places", or null when not saved. */
-export function describeSaved(locations: SavedLocation[] | undefined): string | null {
+export function describeSaved(
+  locations: SavedLocation[] | undefined
+): string | null {
   if (!locations?.length) return null
-  return locations.length === 1 ? `Saved in ${locations[0].path}` : `Saved in ${locations.length} places`
+  return locations.length === 1
+    ? `Saved in ${locations[0].path}`
+    : `Saved in ${locations.length} places`
 }
 
 /** Notice after a save whose URL already existed elsewhere, or null. */
 export function describeAlsoSaved(paths: string[]): string | null {
   if (!paths.length) return null
-  return paths.length === 1 ? `Also saved in ${paths[0]}` : `Also saved in ${paths[0]} and ${paths.length - 1} more`
+  return paths.length === 1
+    ? `Also saved in ${paths[0]}`
+    : `Also saved in ${paths[0]} and ${paths.length - 1} more`
 }

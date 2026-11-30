@@ -3,6 +3,6 @@ export {
   SETTINGS_ROUTE,
   isSettingsRoute,
   SettingsNav,
-  SettingsContent,
-} from "./settings";
-export type { SettingsTab } from "./settings";
+  SettingsContent
+} from "./settings"
+export type { SettingsTab } from "./settings"

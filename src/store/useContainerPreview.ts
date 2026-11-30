@@ -1,4 +1,5 @@
 import { create } from "zustand"
+
 import type { Edge } from "~src/services/moveTo"
 
 /**
@@ -7,24 +8,41 @@ import type { Edge } from "~src/services/moveTo"
  * order while dragging (the rows move aside, its own slot dimmed where it will
  * land), and the drop commits exactly this, as Opened Tabs does.
  */
-export interface ContainerPreview { kind: "project" | "category"; id: string; next: string; edge: Edge }
+export interface ContainerPreview {
+  kind: "project" | "category"
+  id: string
+  next: string
+  edge: Edge
+}
 
 interface ContainerPreviewState {
   preview: ContainerPreview | null
   show: (preview: ContainerPreview | null) => void
 }
 
-export const useContainerPreview = create<ContainerPreviewState>((set, get) => ({
-  preview: null,
-  show: (preview) => {
-    const now = get().preview
-    if (now?.id === preview?.id && now?.next === preview?.next && now?.edge === preview?.edge && now?.kind === preview?.kind) return
-    set({ preview })
-  },
-}))
+export const useContainerPreview = create<ContainerPreviewState>(
+  (set, get) => ({
+    preview: null,
+    show: (preview) => {
+      const now = get().preview
+      if (
+        now?.id === preview?.id &&
+        now?.next === preview?.next &&
+        now?.edge === preview?.edge &&
+        now?.kind === preview?.kind
+      )
+        return
+      set({ preview })
+    }
+  })
+)
 
 /** A list as the sidebar shows it during the preview: the dragged item moved next to `next`. */
-export function inPreviewOrder<T extends { id: string }>(list: T[], kind: ContainerPreview["kind"], preview: ContainerPreview | null): T[] {
+export function inPreviewOrder<T extends { id: string }>(
+  list: T[],
+  kind: ContainerPreview["kind"],
+  preview: ContainerPreview | null
+): T[] {
   if (!preview || preview.kind !== kind) return list
   const item = list.find((x) => x.id === preview.id)
   const rest = list.filter((x) => x.id !== preview.id)
