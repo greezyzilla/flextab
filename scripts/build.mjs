@@ -4,13 +4,15 @@
  *
  *   node scripts/build.mjs --channel=stable|dev [--zip] [--target=chrome-mv3]
  *
- * Output: build/<target>-<tag>[.zip]: -prod for stable, -dev for dev.
+ * Output: build/<target>-<tag>[.zip]: -prod for stable, -dev for dev. With --zip,
+ * also build/flextab-<channel>-<version>-<commit>[-dirty][-<browser>].zip.
  */
 import { spawnSync } from "node:child_process"
-import { readFileSync, writeFileSync } from "node:fs"
+import { copyFileSync, readFileSync, writeFileSync } from "node:fs"
 
 import { channelPlan, patchManifest, resolveChannel } from "./channel.mjs"
 import { runningWatcher } from "./dev-lock.mjs"
+import { gitState, versionedZipName } from "./zip-name.mjs"
 
 const RED = "\x1b[31m"
 const RESET = "\x1b[0m"
@@ -56,4 +58,13 @@ if (plan.channel === "stable") {
   const path = `build/${target}-${plan.tag}/manifest.json`
   writeFileSync(path, JSON.stringify(patchManifest(JSON.parse(readFileSync(path, "utf8")), plan.channel), null, 2))
   if (zip) plasmo(["package", `--tag=${plan.tag}`, `--target=${target}`], plan.env)
+}
+
+// Keep a versioned copy next to the fixed name the release pipeline reads, so a
+// later build never replaces an earlier one.
+if (zip) {
+  const { version } = JSON.parse(readFileSync("package.json", "utf8"))
+  const named = `build/${versionedZipName({ channel: plan.channel, version, target, ...gitState(process.cwd()) })}`
+  copyFileSync(`build/${target}-${plan.tag}.zip`, named)
+  console.log(`Kept ${named}`)
 }
